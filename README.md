@@ -4,7 +4,7 @@ A custom, school-themed version of Monopoly built using an automated **agentic c
 
 ## Project Overview
 
-* **Theme:** Custom board spaces, Chance/Community Chest decks, currency, and player pieces modeled after [School Name].
+* **Theme:** Custom board spaces, Chance/Community Chest decks, currency, and player pieces modeled after [STA].
 * **Architecture:** Deterministic game rules engine paired with a structured asset manifest (`board.json` & `cards.json`) so game math and turn logic never rely on runtime guesswork.
 * **Development Workflow:** Built using a multi-stage agentic loop (Manifest -> Architect -> Builder -> QA Simulator) gated by automated validation scripts.
 
