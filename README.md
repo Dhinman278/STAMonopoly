@@ -24,6 +24,6 @@ school-monopoly/
 │   ├── engine/               # Deterministic Monopoly rules (dice, rent, trades, jail)
 │   └── ui/                   # Interactive board, card modals, & player dashboards
 └── tests/
-    ├── validate_assets.js    # Verifies JSON schemas & checks for missing image files
-    ├── engine.test.js        # Unit tests for rent math, upgrades, & bankruptcy
-    └── simulate_game.js      # Headless bot playtester to catch soft-locks & bugs
+    ├── validate_assets.java    # Verifies JSON schemas & checks for missing image files
+    ├── engine.test.java        # Unit tests for rent math, upgrades, & bankruptcy
+    └── simulate_game.java      # Headless bot playtester to catch soft-locks & bugs
