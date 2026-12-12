@@ -1,7 +1,7 @@
 ---
 name: STAMonopoly Manifest
 description: Inspects original game assets and creates and validates structured JSON manifests.
-tools: ['read', 'search', 'edit']
+tools: ['read', 'search', 'edit', 'execute']
 ---
 # STAMonopoly — Manifest Agent Instructions
 
