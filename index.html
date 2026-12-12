@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A visual-only, selectable STAMonopoly board prototype.">
+    <title>STAMonopoly — Visual Board Prototype</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="src/board-data.js" defer></script>
+    <script src="src/board-ui.js" defer></script>
+  </head>
+  <body>
+    <main class="app">
+      <header class="page-header">
+        <p class="eyebrow">Visual-only prototype</p>
+        <h1>STAMonopoly Board</h1>
+        <p class="intro">Select any outlined board space to view its verified artwork, when available.</p>
+      </header>
+
+      <div class="game-layout">
+        <section class="board-section" aria-labelledby="board-heading">
+          <h2 id="board-heading">Board</h2>
+          <p class="scroll-hint" id="board-scroll-hint">On smaller screens, scroll horizontally to explore the full board.</p>
+          <div class="board-scroll" role="region" aria-label="Scrollable STAMonopoly board" tabindex="0" aria-describedby="board-scroll-hint">
+            <div class="board-stage" id="board-stage">
+              <img class="board-image" src="assets/raw/Monopoly Board.png" alt="STAMonopoly board artwork">
+            </div>
+          </div>
+        </section>
+
+        <aside class="details-section" aria-labelledby="details-heading">
+          <h2 id="details-heading">Space information</h2>
+          <div id="space-details" class="details-card" aria-live="polite" aria-atomic="true" hidden>
+            <h3 id="detail-title"></h3>
+            <p id="detail-id" class="space-id"></p>
+            <div class="card-art" aria-label="Property-card artwork">
+              <img id="property-card" alt="" hidden>
+              <p id="card-placeholder" class="placeholder" hidden></p>
+            </div>
+          </div>
+          <p id="selection-prompt" class="selection-prompt" aria-live="polite">Choose a board space to see its information.</p>
+          <p class="prototype-note">This screen is a visual prototype only; it is not connected to the planned game engine.</p>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>
