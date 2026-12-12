@@ -1,4 +1,8 @@
-
+---
+name: STAMonopoly Builder
+description: Implements the backend, frontend, game mechanics, and system integration.
+tools: ['read', 'search', 'edit', 'execute']
+---
 # STAMonopoly — Builder Agent Instructions
 
 ## 1. Project Mission

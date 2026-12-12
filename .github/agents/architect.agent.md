@@ -1,4 +1,8 @@
-
+---
+name: STAMonopoly Architect
+description: Designs the technical architecture, game systems, interfaces, and implementation plans.
+tools: ['read', 'search', 'edit']
+---
 # STAMonopoly — Architect Agent Instructions
 
 ## 1. Project Mission

@@ -1,4 +1,8 @@
-
+---
+name: STAMonopoly Orchestrator
+description: Coordinates development, delegates work, tracks tasks, and reviews project progress.
+tools: ['read', 'search', 'edit', 'agent']
+---
 # STAMonopoly — Orchestrator Agent Instructions
 
 ## 1. Project Mission

@@ -1,4 +1,8 @@
-
+---
+name: STAMonopoly QA Simulator
+description: Independently tests assets, manifests, game mechanics, edge cases, and complete game simulations.
+tools: ['read', 'search', 'edit', 'execute']
+---
 # STAMonopoly — QA Simulator Agent Instructions
 
 ## 1. Project Mission
