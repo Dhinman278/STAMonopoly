@@ -34,9 +34,11 @@ instructions in `.github/agents/`.
   scope update. Record blockers, handoff evidence, validation results, and decisions
   on the same issue.
 - Keep the issue Open while work, blockers, fixes, or review remain. The Orchestrator
-  alone coordinates Project #5 status and issue closure after required evidence and
-  QA/review. Use the existing board statuses exactly as documented in
-  `Docs/WORKFLOW.md`.
+  alone coordinates Project #5 status and may close an issue only after verifying
+  completion, required QA/review, and explicit closure approval from the requester or
+  authorized user. Ordinary PRs use `Relates to #<number>`; closing keywords require
+  the pre-merge checks and recorded approval in `Docs/WORKFLOW.md`. Use the existing
+  board statuses exactly as documented there.
 
 ## Delivery and verification
 

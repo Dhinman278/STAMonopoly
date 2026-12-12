@@ -67,8 +67,9 @@ issue, supplemental specification, and PR to one another as applicable.
 - **Orchestrator:** owns planning and coordination; checks issue quality and
   prerequisites, assigns a specialist, maintains the Project #5 Status and roadmap
   links, handles scope decisions and blockers, requests review, verifies evidence,
-  and closes the issue only after completion conditions are met. The Orchestrator
-  does not replace specialist review with an unverified completion claim.
+  obtains explicit closure approval from the requester or authorized user, and closes
+  the issue only after completion conditions are met. The Orchestrator does not
+  replace specialist review with an unverified completion claim.
 - **Manifest:** inspects supplied original assets and performs only assigned
   manifest/content extraction or validation. Reports ambiguity rather than inventing
   content; hands validated data and findings to the Architect/Orchestrator.
@@ -113,6 +114,15 @@ The Orchestrator records the blocker in `Docs/TASKS.md` only as a roadmap note w
 useful, then resumes the same issue when cleared. Do not create a duplicate issue
 just to represent a handoff or blocker.
 
+Ordinary PRs must reference issues with the non-closing form `Relates to #<number>`.
+Do not use GitHub closing keywords (`Closes`, `Fixes`, or `Resolves`) by default.
+They may be used only when the Orchestrator has verified every acceptance criterion,
+required QA/review is complete, explicit closure approval is recorded on the issue,
+and the board can be set to `Done` when the PR merges. Otherwise, keep the issue open
+with a non-closing reference and let the Orchestrator close it manually after merge,
+final verification, and approval. No specialist or automation may independently
+authorize issue closure.
+
 On specialist handoff, the current owner posts a concise issue comment containing
 completed work, files/outputs, validation and results, unresolved questions/blockers,
 and the next specialist requested. The Orchestrator updates the board status and
@@ -127,22 +137,26 @@ Open through review and corrections.
    results, and passed/failed/blocked/skipped counts. If a criterion fails, QA reports
    reproducible evidence; the Orchestrator returns the same issue to `In progress`
    and assigns the fix to Builder. Keep fixes and regression results on that issue.
-3. For code changes, create a PR that references the issue (`Closes #<number>` in the
-   PR description when merge should close it). Include the issue link, concise
-   implementation summary, validation results, and known limitations. Do not claim
-   completion until required review has passed and the PR is merged. For non-code
+3. For code changes, create a PR that references the issue with `Relates to #<number>`
+   by default. A closing keyword may be used only under the closure-approval conditions
+   above; otherwise, the PR must not auto-close the issue. Include the issue link,
+   concise implementation summary, validation results, and known limitations. Do not
+   claim completion until required review has passed and the PR is merged. For non-code
    work, record an equivalent review/approval and deliverable links in the issue.
 4. The specialist's final issue comment follows the issue's completion-report fields:
    issue ID/status, summary, deliverables and files changed, checks run/results,
    acceptance-criteria results, known issues/limitations, and remaining blockers.
    The Orchestrator verifies the report and issue/PR links, updates the matching
    `Docs/TASKS.md` roadmap checkbox only when the roadmap item is genuinely complete,
-   sets board Status `Done`, and closes the issue.
+   and obtains explicit closure approval before setting board Status `Done` and closing
+   the issue. If a closing keyword was not authorized before merge, close it manually
+   only after these checks.
 
 Do not close an issue with unmet criteria, unreported validation, unresolved required
-QA, or an unmerged associated PR. If its approved scope must change, document the
-reason and obtain agreement before editing the issue; re-check dependencies and
-supplemental specifications, and keep the board and roadmap index consistent.
+QA, an unmerged associated PR, or without explicit closure approval from the requester
+or authorized user. If its approved scope must change, document the reason and obtain
+agreement before editing the issue; re-check dependencies and supplemental
+specifications, and keep the board and roadmap index consistent.
 
 ## Templates and repository paths
 

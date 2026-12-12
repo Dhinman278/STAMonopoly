@@ -744,10 +744,12 @@ This document defines the intended gameplay behavior of STAMonopoly.
 
 All game engine implementations, UI interactions, automated tests, and simulations must remain consistent with these rules.
 
-`README.md` explains the project.
+`Docs/README.md` explains the project and current repository structure.
 
-`AGENTS.md` defines development responsibilities and constraints.
+`.github/copilot-instructions.md` defines shared agent responsibilities and constraints;
+specialist instructions are maintained in `.github/agents/`.
 
-`TASKS.md` defines the development roadmap.
+`Docs/TASKS.md` is the high-level development roadmap. Active work is assigned through
+GitHub issues and tracked using the process in `Docs/WORKFLOW.md`.
 
-`GAME_RULES.md` defines how the game itself must be played.
+This document, `Docs/RULEBOOK.md`, defines how the game itself must be played.

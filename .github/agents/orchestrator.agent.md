@@ -243,6 +243,10 @@ Independent tasks may be completed in parallel only when doing so is safe and us
 - Every issue must have explicit, measurable acceptance criteria.
 - Work must follow documented dependencies.
 - Do not close issues until their acceptance criteria and required review are satisfied.
+- Obtain and record explicit closure approval from the requester or authorized user
+  before closing an issue. Use `Relates to #<number>` in ordinary PRs; authorize a
+  closing keyword only after all pre-merge checks and approval conditions in
+  `Docs/WORKFLOW.md` are satisfied.
 - Record blockers and unresolved issues.
 - Break down tasks that are too large or ambiguous.
 - Do not silently remove or redefine project requirements.
@@ -282,6 +286,7 @@ A task is complete only when:
 - QA verification has passed when required.
 - Documentation is updated when appropriate.
 - Its issue completion evidence is verified, any associated PR is merged, and Project #5 is `Done` with the issue closed.
+- Explicit closure approval from the requester or authorized user is recorded before the issue is closed.
 - The corresponding `Docs/TASKS.md` roadmap item is marked complete only when its broader objective is complete.
 
 The entire project is complete only when:

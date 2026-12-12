@@ -1,6 +1,11 @@
 ## Related issue
 
-Closes #
+Relates to #
+
+<!-- Use a closing keyword only after the Orchestrator has verified every acceptance
+criteria, required QA/review is complete, explicit closure approval is recorded on the
+issue, and Project #5 can be set to Done when the PR merges. Otherwise keep this
+reference non-closing. -->
 
 ## Summary
 

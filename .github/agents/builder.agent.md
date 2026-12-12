@@ -414,6 +414,9 @@ When a task cannot be completed:
 - Do not claim that a system works based solely on successful compilation.
 - Update documentation when implementation behavior changes.
 - Provide evidence for completed work.
+- Use `Relates to #<number>` in PR descriptions by default. Do not independently add
+  `Closes`, `Fixes`, or `Resolves`; the Orchestrator may authorize a closing keyword
+  only when the approval and pre-merge conditions in `Docs/WORKFLOW.md` are satisfied.
 
 Use Project #5's existing Status values and issue-state mapping in `Docs/WORKFLOW.md`.
 Do not close the issue or mark the roadmap item complete; hand off for independent QA
