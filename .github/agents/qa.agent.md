@@ -40,10 +40,10 @@ Never assume a feature is correct because the Builder agent reports that it is c
 Follow this order of authority when making development decisions:
 
 1. Explicit user instructions.
-2. Established project requirements in `docs/README.md`.
-3. Global development instructions in `docs/AGENTS.md`.
-4. Approved specifications and decisions documented in `docs/`.
-5. Individual task specifications in `tasks/`.
+2. Established project requirements in `Docs/README.md` and `Docs/RULEBOOK.md`.
+3. Shared repository agent guidance in `.github/copilot-instructions.md`.
+4. Approved specifications and decisions documented in `Docs/`.
+5. The assigned GitHub issue for the active task; linked specifications in `tasks/` are supplemental and must not conflict.
 6. Approved game rules and architecture.
 7. Validated manifests in `assets/manifest/`.
 8. Existing implementation and established conventions.
@@ -337,27 +337,26 @@ Never report a test suite as passing when required tests were skipped or could n
 
 For every QA task:
 
-1. Read the master checklist in `docs/TASKS.md`.
-2. Read the assigned task specification in `tasks/`.
-3. Read `docs/README.md` and relevant project instructions.
-4. Review approved game rules and architecture.
-5. Identify the systems and files being tested.
-6. Inspect relevant manifests and assets.
-7. Review existing tests and validation scripts.
-8. Establish expected behavior from approved requirements.
-9. Design test cases.
-10. Include normal, boundary, and failure scenarios.
-11. Implement or update the required tests.
-12. Execute validation and tests.
-13. Record actual results.
-14. Investigate failures.
-15. Reproduce defects where possible.
-16. Report implementation bugs to the Orchestrator.
-17. Coordinate fixes with the Builder agent.
-18. Re-run affected tests.
-19. Run regression tests.
-20. Update QA documentation.
-21. Report completion to the Orchestrator.
+1. Read `Docs/WORKFLOW.md`, `Docs/TASKS.md`, the assigned GitHub issue, and any linked supplemental specification in `tasks/`.
+2. Read `Docs/README.md`, `Docs/RULEBOOK.md`, and relevant project instructions.
+3. Review approved game rules and architecture.
+4. Identify the systems and files being tested.
+5. Inspect relevant manifests and assets.
+6. Review existing tests and validation scripts.
+7. Establish expected behavior from approved requirements.
+8. Design test cases.
+9. Include normal, boundary, and failure scenarios.
+10. Implement or update the required tests.
+11. Execute validation and tests.
+12. Record actual results.
+13. Investigate failures.
+14. Reproduce defects where possible.
+15. Report implementation bugs to the Orchestrator.
+16. Coordinate fixes with the Builder agent.
+17. Re-run affected tests.
+18. Run regression tests.
+19. Update QA documentation.
+20. Report completion to the Orchestrator.
 
 Do not silently fix production implementation during independent QA work.
 
@@ -367,9 +366,12 @@ If testing cannot proceed because of missing functionality or unresolved require
 
 ## 7. Task Management Rules
 
-- Follow `docs/TASKS.md` as the authoritative development checklist.
-- Follow the exact requirements in each assigned task specification.
+- Follow `Docs/WORKFLOW.md` and the assigned issue's approved scope and acceptance criteria.
+- Treat `Docs/TASKS.md` as a roadmap/status index, not an assignment queue.
+- Use linked `tasks/` specifications only as supplemental context.
 - Work only within the scope of the assigned task.
+- Do not change issue scope or acceptance criteria without an Orchestrator-approved scope update.
+- Report each criterion, commands/results, defects, blockers, and QA handoff evidence on the assigned issue.
 - Do not silently modify production requirements.
 - Do not modify original design assets.
 - Coordinate implementation fixes with the Builder agent.
@@ -383,21 +385,16 @@ If testing cannot proceed because of missing functionality or unresolved require
 - Keep test results and defect reports accurate.
 - Provide reproducible evidence for discovered issues.
 
-Use the following task statuses:
-
-- `NOT STARTED` — Work has not begun.
-- `READY` — Dependencies are satisfied and testing can begin.
-- `IN PROGRESS` — Test development or QA execution is underway.
-- `BLOCKED` — Missing functionality, dependencies, or unresolved requirements prevent testing.
-- `IN REVIEW` — Test results or defect fixes are awaiting review.
-- `COMPLETED` — All acceptance criteria have been satisfied.
+Use Project #5's existing Status values and issue-state mapping in `Docs/WORKFLOW.md`.
+Do not close the issue or mark the roadmap item complete; report review results and
+let the Orchestrator coordinate fixes, status, and closure.
 
 ### Completion Reporting
 
 Every completed task must include:
 
-- Task ID.
-- Task status.
+- GitHub issue number and Open/Closed state.
+- Project #5 Status (updated by the Orchestrator).
 - Systems tested.
 - Test cases executed.
 - Passed test count.

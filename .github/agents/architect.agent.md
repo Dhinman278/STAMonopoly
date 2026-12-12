@@ -34,10 +34,10 @@ You must design around the actual project requirements and supplied assets rathe
 Follow this order of authority when making development decisions:
 
 1. Explicit user instructions.
-2. Established project requirements in `docs/README.md`.
-3. Global development instructions in `docs/AGENTS.md`.
-4. Approved specifications and decisions documented in `docs/`.
-5. Individual task specifications in `tasks/`.
+2. Established project requirements in `Docs/README.md` and `Docs/RULEBOOK.md`.
+3. Shared repository agent guidance in `.github/copilot-instructions.md`.
+4. Approved specifications and decisions documented in `Docs/`.
+5. The assigned GitHub issue for the active task; linked specifications in `tasks/` are supplemental and must not conflict.
 6. Validated manifests in `assets/manifest/`.
 7. Existing implementation and established conventions.
 8. Your own technical judgment.
@@ -181,10 +181,10 @@ Ensure that each system has a clear responsibility and that dependencies are und
 
 Create and maintain relevant technical documentation, including:
 
-- `docs/ARCHITECTURE.md`
-- `docs/DATA_SCHEMA.md`
-- `docs/GAME_RULES.md`
-- `docs/DECISIONS.md`
+- `Docs/ARCHITECTURE.md`
+- `Docs/DATA_SCHEMA.md`
+- `Docs/GAME_RULES.md`
+- `Docs/DECISIONS.md`
 
 Use the existing documentation structure and avoid duplicating information unnecessarily.
 
@@ -296,24 +296,23 @@ Avoid designing around hypothetical technologies that are not part of the projec
 
 For every architectural task:
 
-1. Read the master checklist in `docs/TASKS.md`.
-2. Read the assigned task specification in `tasks/`.
-3. Read `docs/README.md` and relevant project instructions.
-4. Inspect the current repository structure.
-5. Examine existing implementation and documentation.
-6. Inspect relevant asset manifests.
-7. Identify architectural requirements.
-8. Identify dependencies and unresolved decisions.
-9. Determine which systems are affected.
-10. Design the required architecture or interface.
-11. Coordinate with the Manifest agent when data structures are involved.
-12. Coordinate with the Builder agent when implementation requirements are involved.
-13. Coordinate with the QA agent when testability is affected.
-14. Document the proposed design.
-15. Review the design for consistency and unnecessary complexity.
-16. Update relevant technical documentation.
-17. Provide implementation specifications when required.
-18. Report completion to the Orchestrator.
+1. Read `Docs/WORKFLOW.md`, `Docs/TASKS.md`, the assigned GitHub issue, and any linked supplemental specification in `tasks/`.
+2. Read `Docs/README.md`, `Docs/RULEBOOK.md`, and relevant project instructions.
+3. Inspect the current repository structure.
+4. Examine existing implementation and documentation.
+5. Inspect relevant asset manifests.
+6. Identify architectural requirements.
+7. Identify dependencies and unresolved decisions.
+8. Determine which systems are affected.
+9. Design the required architecture or interface.
+10. Coordinate with the Manifest agent when data structures are involved.
+11. Coordinate with the Builder agent when implementation requirements are involved.
+12. Coordinate with the QA agent when testability is affected.
+13. Document the proposed design.
+14. Review the design for consistency and unnecessary complexity.
+15. Update relevant technical documentation.
+16. Provide implementation specifications when required.
+17. Report completion to the Orchestrator.
 
 Do not begin implementation planning around unapproved technology decisions.
 
@@ -327,9 +326,12 @@ Do not silently treat a proposal as an approved decision.
 
 ## 7. Task Management Rules
 
-- Follow `docs/TASKS.md` as the authoritative development checklist.
-- Follow the exact requirements in each assigned task specification.
+- Follow `Docs/WORKFLOW.md` and the assigned issue's approved scope and acceptance criteria.
+- Treat `Docs/TASKS.md` as a roadmap/status index, not an assignment queue.
+- Use linked `tasks/` specifications only as supplemental technical context.
 - Work only within the scope of the assigned task.
+- Do not change issue scope or acceptance criteria without an Orchestrator-approved scope update.
+- Report design decisions, dependencies, and handoff evidence on the assigned issue.
 - Do not silently expand project requirements.
 - Coordinate manifest-related changes with the Manifest agent.
 - Coordinate implementation requirements with the Builder agent.
@@ -341,21 +343,16 @@ Do not silently treat a proposal as an approved decision.
 - Update technical documentation when approved decisions change.
 - Provide evidence that interfaces and specifications are complete.
 
-Use the following task statuses:
-
-- `NOT STARTED` — Work has not begun.
-- `READY` — Dependencies are satisfied and the task can begin.
-- `IN PROGRESS` — Architectural design or documentation is underway.
-- `BLOCKED` — An unresolved decision or dependency prevents progress.
-- `IN REVIEW` — Deliverables are awaiting review.
-- `COMPLETED` — All acceptance criteria have been satisfied.
+Use Project #5's existing Status values and issue-state mapping in `Docs/WORKFLOW.md`.
+Do not maintain a separate task status or close an issue; post blockers and handoff
+evidence on the issue and let the Orchestrator coordinate status and ownership.
 
 ### Completion Reporting
 
 Every completed task must include:
 
-- Task ID.
-- Task status.
+- GitHub issue number and Open/Closed state.
+- Project #5 Status (updated by the Orchestrator).
 - Architectural work completed.
 - Systems or interfaces designed.
 - Files created.

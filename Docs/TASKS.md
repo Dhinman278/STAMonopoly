@@ -1,17 +1,22 @@
 # STAMonopoly — Development Roadmap
 
-This document defines the complete development roadmap for STAMonopoly.
+This document is the high-level, incomplete development roadmap and dependency
+inventory for STAMonopoly. It is not a complete specification or the active work
+queue. Follow [`WORKFLOW.md`](WORKFLOW.md): turn a roadmap item into a GitHub issue
+before assigning it, and track active ownership, scope, acceptance criteria, and
+completion on that issue and the existing Project #5 board. Add the issue number/link
+beside its roadmap entry. These checkboxes indicate roadmap-item completion only;
+they do not duplicate GitHub issue or board status. Do not assume unchecked items
+are ready or independently approved for implementation.
 
-The development agent is responsible for completing every task, including asset preparation, architecture, implementation, testing, and documentation.
+Actionable assignment and status authority: GitHub issue.
+Progress view: [STAMonopoly Project Board #5](https://github.com/users/Dhinman278/projects/5).
+Supplemental, issue-linked specifications (if needed): `tasks/`.
 
-Tasks should be completed in dependency order. Each task must satisfy its acceptance criteria before being marked complete.
+## Roadmap Completion Legend
 
-## Task Status Legend
-
-- `[ ]` Not started
-- `[-]` In progress
-- `[x]` Completed
-- `[!]` Blocked
+- `[ ]` Roadmap item is not yet complete (regardless of its linked issue's current status).
+- `[x]` Roadmap item's full objective is complete; its acceptance and evidence are recorded in the linked issue(s).
 
 ---
 
@@ -19,7 +24,7 @@ Tasks should be completed in dependency order. Each task must satisfy its accept
 
 ### TASK 0.1 — Review Existing Project
 
-- [ ] Read README.md and AGENTS.md.
+- [ ] Read `Docs/README.md` and `.github/copilot-instructions.md`.
 - [ ] Examine the existing repository structure.
 - [ ] Inventory available assets.
 - [ ] Identify existing code and dependencies.
@@ -30,6 +35,10 @@ Tasks should be completed in dependency order. Each task must satisfy its accept
 - Existing project contents are understood.
 - Missing requirements and dependencies are documented.
 - No original assets or existing functionality are unnecessarily modified.
+
+### TASK 0.2 — Formalize Issue-Driven Development Workflow — [#2](https://github.com/Dhinman278/STAMonopoly/issues/2)
+
+- [ ] Establish and validate the issue-driven assignment process, existing Project #5 status mapping, specialist handoffs, QA, and completion reporting.
 
 ---
 

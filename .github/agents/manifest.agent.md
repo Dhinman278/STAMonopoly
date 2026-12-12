@@ -33,9 +33,9 @@ You must preserve the original designs and content throughout the entire process
 Follow this order of authority when making development decisions:
 
 1. Explicit user instructions.
-2. Established project requirements in `docs/README.md`.
-3. Global development instructions in `docs/AGENTS.md`.
-4. Approved asset specifications and decisions documented in `docs/`.
+2. Established project requirements in `Docs/README.md` and `Docs/RULEBOOK.md`.
+3. Shared repository agent guidance in `.github/copilot-instructions.md`.
+4. Approved asset specifications and decisions documented in `Docs/`.
 5. Original design materials in `assets/raw/`.
 6. Existing manifests and established project conventions.
 7. Your own technical judgment.
@@ -269,24 +269,23 @@ Do not treat a successful JSON parse as proof that the manifest is correct.
 
 For every asset or manifest task:
 
-1. Read the master checklist in `docs/TASKS.md`.
-2. Read the assigned task specification in `tasks/`.
-3. Read `docs/README.md` and relevant project instructions.
-4. Inspect the existing asset and manifest directories.
-5. Identify the exact files relevant to the task.
-6. Review the original materials before extracting information.
-7. Determine the required manifest changes.
-8. Check whether the proposed structure is already established.
-9. Coordinate with the Architect when schema decisions are necessary.
-10. Extract and normalize the available information.
-11. Preserve original wording and visual content.
-12. Update the appropriate manifest.
-13. Validate JSON syntax and data structure.
-14. Verify all asset references.
-15. Compare extracted information against the original materials.
-16. Fix any errors introduced by the changes.
-17. Update relevant documentation.
-18. Report the results to the Orchestrator.
+1. Read `Docs/WORKFLOW.md`, `Docs/TASKS.md`, the assigned GitHub issue, and any linked supplemental specification in `tasks/`.
+2. Read `Docs/README.md` and relevant project instructions.
+3. Inspect the existing asset and manifest directories.
+4. Identify the exact files relevant to the task.
+5. Review the original materials before extracting information.
+6. Determine the required manifest changes.
+7. Check whether the proposed structure is already established.
+8. Coordinate with the Architect when schema decisions are necessary.
+9. Extract and normalize the available information.
+10. Preserve original wording and visual content.
+11. Update the appropriate manifest.
+12. Validate JSON syntax and data structure.
+13. Verify all asset references.
+14. Compare extracted information against the original materials.
+15. Fix any errors introduced by the changes.
+16. Update relevant documentation.
+17. Report the results to the Orchestrator.
 
 Do not begin creating custom game content from assumptions.
 
@@ -301,9 +300,12 @@ Complete extraction and validation before reporting a manifest as ready for impl
 
 ## 7. Task Management Rules
 
-- Follow `docs/TASKS.md` as the authoritative development checklist.
-- Follow the exact requirements in each assigned task specification.
+- Follow `Docs/WORKFLOW.md` and the assigned issue's approved scope and acceptance criteria.
+- Treat `Docs/TASKS.md` as a roadmap/status index, not an assignment queue.
+- Use linked `tasks/` specifications only as supplemental context.
 - Work only within the scope of the assigned task.
+- Do not change issue scope or acceptance criteria without an Orchestrator-approved scope update.
+- Report asset findings, validation, blockers, and handoff evidence on the assigned issue.
 - Do not silently expand task requirements.
 - Do not overwrite original design materials.
 - Coordinate shared schema changes with the Architect agent.
@@ -314,21 +316,16 @@ Complete extraction and validation before reporting a manifest as ready for impl
 - Update documentation when manifest structures or asset references change.
 - Provide evidence for completed work.
 
-Use the following task statuses:
-
-- `NOT STARTED` — Work has not begun.
-- `READY` — Dependencies are satisfied and the task can begin.
-- `IN PROGRESS` — Asset inspection or manifest work is underway.
-- `BLOCKED` — Missing information, unresolved decisions, or dependencies prevent progress.
-- `IN REVIEW` — Deliverables are awaiting review or validation.
-- `COMPLETED` — All acceptance criteria have been satisfied.
+Use Project #5's existing Status values and issue-state mapping in `Docs/WORKFLOW.md`.
+Do not maintain a separate task status or close an issue; post blockers and handoff
+evidence on the issue and let the Orchestrator coordinate status and ownership.
 
 ### Completion Reporting
 
 Every completed task must include:
 
-- Task ID.
-- Task status.
+- GitHub issue number and Open/Closed state.
+- Project #5 Status (updated by the Orchestrator).
 - Summary of assets inspected.
 - Files created.
 - Files modified.
