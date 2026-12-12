@@ -112,7 +112,8 @@ Supplemental, issue-linked specifications (if needed): `tasks/`.
 
 # PHASE 5 — USER INTERFACE
 
-### TASK 5.1 — Build the Game Board
+### TASK 5.1 — Build the Game Board — [#4](https://github.com/Dhinman278/STAMonopoly/issues/4)
+- Issue #4 covers the visual-only prototype; it does not complete this broader roadmap task.
 ### TASK 5.2 — Build Player Dashboards
 ### TASK 5.3 — Implement Player Interactions
 ### TASK 5.4 — Implement Game Notifications

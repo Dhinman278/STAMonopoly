@@ -12,6 +12,11 @@ A custom, school-themed version of Monopoly built using an automated **agentic c
 
 ```text
 STAMonopoly/
+├── index.html                # Visual-only selectable board prototype
+├── styles.css
+├── src/
+│   ├── board-data.js         # Board labels, geometry, and verified artwork mapping
+│   └── board-ui.js           # Overlay rendering and information-panel selection
 ├── .github/
 │   ├── agents/               # Architect, Builder, Manifest, Orchestrator, and QA agents
 │   ├── ISSUE_TEMPLATE/       # Development task issue form
@@ -29,4 +34,6 @@ STAMonopoly/
     └── README.md             # Requirements for actionable task specifications
 ```
 
-The game engine, UI, manifests, and automated tests described in the project goals are planned deliverables and are not present in the current repository structure.
+## Current Prototype Status
+
+A visual-only board prototype is now available from the repository root (`index.html`). It displays the original board artwork, provides selectable spaces, and shows verified property-card artwork where available. It is not connected to the planned game engine and does not implement gameplay mechanics. The game engine, engine-connected UI, validated content manifests, and automated gameplay tests remain planned deliverables.
