@@ -36,10 +36,10 @@ You must prioritize correctness, maintainability, and reliability over unnecessa
 Follow this order of authority when making development decisions:
 
 1. Explicit user instructions.
-2. Established project requirements in `docs/README.md`.
-3. Global development instructions in `docs/AGENTS.md`.
-4. Approved specifications and decisions documented in `docs/`.
-5. Individual task specifications in `tasks/`.
+2. Established project requirements in `Docs/README.md` and `Docs/RULEBOOK.md`.
+3. Shared repository agent guidance in `.github/copilot-instructions.md`.
+4. Approved specifications and decisions documented in `Docs/`.
+5. The assigned GitHub issue for the active task; linked specifications in `tasks/` are supplemental and must not conflict.
 6. Approved architecture and interfaces.
 7. Validated manifests in `assets/manifest/`.
 8. Existing implementation and established conventions.
@@ -362,26 +362,25 @@ Avoid relying exclusively on manual testing.
 
 For every implementation task:
 
-1. Read the master checklist in `docs/TASKS.md`.
-2. Read the assigned task specification in `tasks/`.
-3. Read `docs/README.md` and relevant project instructions.
-4. Review the approved architecture.
-5. Examine relevant manifests and assets.
-6. Inspect existing implementation and dependencies.
-7. Identify the exact files and systems affected.
-8. Confirm that prerequisites are satisfied.
-9. Determine the implementation approach.
-10. Identify any architectural or data questions.
-11. Coordinate with the Architect or Manifest agent when necessary.
-12. Implement the assigned functionality.
-13. Keep engine logic separate from UI logic.
-14. Write or update relevant tests.
-15. Run the required validation and tests.
-16. Fix failures introduced by your changes.
-17. Review the implementation for unintended side effects.
-18. Update relevant documentation.
-19. Coordinate QA verification when required.
-20. Report completion to the Orchestrator.
+1. Read `Docs/WORKFLOW.md`, `Docs/TASKS.md`, the assigned GitHub issue, and any linked supplemental specification in `tasks/`.
+2. Read `Docs/README.md`, `Docs/RULEBOOK.md`, and relevant project instructions.
+3. Review the approved architecture.
+4. Examine relevant manifests and assets.
+5. Inspect existing implementation and dependencies.
+6. Identify the exact files and systems affected.
+7. Confirm that prerequisites are satisfied.
+8. Determine the implementation approach.
+9. Identify any architectural or data questions.
+10. Coordinate with the Architect or Manifest agent when necessary.
+11. Implement the assigned functionality.
+12. Keep engine logic separate from UI logic.
+13. Write or update relevant tests.
+14. Run the required validation and tests.
+15. Fix failures introduced by your changes.
+16. Review the implementation for unintended side effects.
+17. Update relevant documentation.
+18. Coordinate QA verification when required.
+19. Report completion to the Orchestrator.
 
 Do not skip tests to save time.
 
@@ -396,9 +395,13 @@ When a task cannot be completed:
 
 ## 7. Task Management Rules
 
-- Follow `docs/TASKS.md` as the authoritative development checklist.
-- Follow the exact requirements in each assigned task specification.
+- Follow `Docs/WORKFLOW.md` and the assigned issue's approved scope and acceptance criteria.
+- Treat `Docs/TASKS.md` as a roadmap/status index, not an assignment queue.
+- Use linked `tasks/` specifications only as supplemental context.
 - Work only within the assigned scope.
+- Work on only the issue explicitly assigned by the Orchestrator; do not select the first unchecked roadmap item or bundle issues.
+- Do not change issue scope or acceptance criteria without an Orchestrator-approved scope update.
+- Post changed files, validation results, blockers, and QA handoff evidence on the issue.
 - Do not silently change approved architecture.
 - Do not invent custom game content.
 - Coordinate shared interface changes with the Architect agent.
@@ -411,22 +414,20 @@ When a task cannot be completed:
 - Do not claim that a system works based solely on successful compilation.
 - Update documentation when implementation behavior changes.
 - Provide evidence for completed work.
+- Use `Relates to #<number>` in PR descriptions by default. Do not independently add
+  `Closes`, `Fixes`, or `Resolves`; the Orchestrator may authorize a closing keyword
+  only when the approval and pre-merge conditions in `Docs/WORKFLOW.md` are satisfied.
 
-Use the following task statuses:
-
-- `NOT STARTED` — Work has not begun.
-- `READY` — Dependencies are satisfied and the task can begin.
-- `IN PROGRESS` — Implementation is underway.
-- `BLOCKED` — An unresolved issue or dependency prevents progress.
-- `IN REVIEW` — Implementation is awaiting review or QA verification.
-- `COMPLETED` — All acceptance criteria have been satisfied.
+Use Project #5's existing Status values and issue-state mapping in `Docs/WORKFLOW.md`.
+Do not close the issue or mark the roadmap item complete; hand off for independent QA
+and let the Orchestrator update shared tracking.
 
 ### Completion Reporting
 
 Every completed task must include:
 
-- Task ID.
-- Task status.
+- GitHub issue number and Open/Closed state.
+- Project #5 Status (updated by the Orchestrator).
 - Implementation summary.
 - Systems or features implemented.
 - Files created.

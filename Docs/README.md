@@ -1,29 +1,32 @@
 # STAMonopoly
 
-A custom, school-themed version of Monopoly built using an automated **agentic coding workflow**. All custom board spaces, cards, tokens, and artwork come directly from our finished design assets, while a coordinated pipeline of AI agents handles data normalization, game engine implementation, UI rendering, and automated playtesting.
+A custom, school-themed version of Monopoly built using an automated **agentic coding workflow**. All custom board spaces, cards, tokens, and artwork come directly from our finished design assets. The coordinated agent pipeline is intended to guide data normalization, game-engine implementation, UI rendering, and automated playtesting as those systems are developed.
 
 ## Project Overview
 
 * **Theme:** Custom board spaces, Chance/Community Chest decks, currency, and player pieces modeled after [STA].
 * **Architecture:** Deterministic game rules engine paired with a structured asset manifest (`board.json` & `cards.json`) so game math and turn logic never rely on runtime guesswork.
-* **Development Workflow:** Built using a multi-stage agentic loop (Manifest -> Architect -> Builder -> QA Simulator) gated by automated validation scripts.
+* **Development Workflow:** The specialist pipeline is Manifest -> Architect -> Builder -> QA Simulator, coordinated by the Orchestrator. The issue-driven process is documented in [WORKFLOW.md](WORKFLOW.md); game validation scripts are planned deliverables.
 
-## Repository Structure
+## Current Repository Structure
 
 ```text
-school-monopoly/
-├── AGENTS.md                 # Strict rules & guardrails for AI coding agents
-├── TASKS.md                  # Ordered build tickets & acceptance criteria
-├── README.md                 # Project documentation
+STAMonopoly/
+├── .github/
+│   ├── agents/               # Architect, Builder, Manifest, Orchestrator, and QA agents
+│   ├── ISSUE_TEMPLATE/       # Development task issue form
+│   ├── copilot-instructions.md
+│   └── pull_request_template.md
+├── Docs/
+│   ├── README.md
+│   ├── RULEBOOK.md
+│   ├── TASKS.md              # Project roadmap; active work is tracked in GitHub Issues
+│   └── WORKFLOW.md           # Issue-driven development process
 ├── assets/
-│   ├── raw/                  # Finished school designs, artwork, tokens, & item lists
-│   └── manifest/
-│       ├── board.json        # Normalized spaces, prices, color groups, & rents
-│       └── cards.json        # Normalized Chance & Community Chest card decks
-├── src/
-│   ├── engine/               # Deterministic Monopoly rules (dice, rent, trades, jail)
-│   └── ui/                   # Interactive board, card modals, & player dashboards
-└── tests/
-    ├── validate_assets.java    # Verifies JSON schemas & checks for missing image files
-    ├── engine.test.java        # Unit tests for rent math, upgrades, & bankruptcy
-    └── simulate_game.java      # Headless bot playtester to catch soft-locks & bugs
+│   ├── raw/                  # Original design assets
+│   └── reference/            # Reference game pieces and artwork
+└── tasks/
+    └── README.md             # Requirements for actionable task specifications
+```
+
+The game engine, UI, manifests, and automated tests described in the project goals are planned deliverables and are not present in the current repository structure.
