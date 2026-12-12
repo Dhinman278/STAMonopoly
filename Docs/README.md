@@ -1,6 +1,6 @@
 # STAMonopoly
 
-A custom, school-themed version of Monopoly built using an automated **agentic coding workflow**. All custom board spaces, cards, tokens, and artwork come directly from our finished design assets, while a coordinated pipeline of AI agents handles data normalization, game engine implementation, UI rendering, and automated playtesting.
+A custom, school-themed version of Monopoly built using an automated **agentic coding workflow**. All custom board spaces, cards, tokens, and artwork come directly from our finished design assets. The coordinated agent pipeline is intended to guide data normalization, game-engine implementation, UI rendering, and automated playtesting as those systems are developed.
 
 ## Project Overview
 
