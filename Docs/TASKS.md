@@ -9,6 +9,10 @@ beside its roadmap entry. These checkboxes indicate roadmap-item completion only
 they do not duplicate GitHub issue or board status. Do not assume unchecked items
 are ready or independently approved for implementation.
 
+For verified implementation status and onboarding context, see
+[`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md). That snapshot does not replace this
+roadmap or the requirements authorities.
+
 Actionable assignment and status authority: GitHub issue.
 Progress view: [STAMonopoly Project Board #5](https://github.com/users/Dhinman278/projects/5).
 Supplemental, issue-linked specifications (if needed): `tasks/`.
@@ -93,7 +97,7 @@ Supplemental, issue-linked specifications (if needed): `tasks/`.
 # PHASE 3 — CORE GAME ENGINE
 
 ### TASK 3.1 — Initialize Game State — [#6](https://github.com/Dhinman278/STAMonopoly/issues/6)
-### TASK 3.2 — Implement Dice and Movement
+### TASK 3.2 — Implement Dice and Movement — [#11](https://github.com/Dhinman278/STAMonopoly/issues/11)
 ### TASK 3.3 — Implement Property Purchasing
 ### TASK 3.4 — Implement Rent Calculations
 ### TASK 3.5 — Implement Turn Management
