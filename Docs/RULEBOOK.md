@@ -46,7 +46,7 @@ The game must maintain an accurate balance for every player.
 - All houses and hotels begin in the bank's supply.
 - Chance cards are shuffled randomly into one deck.
 - Community Chest cards are shuffled randomly into one deck.
-- All players begin outside of Jail.
+- All players begin outside of Pygame.
 - The bank manages all unowned properties, money transactions, and available buildings.
 
 ---
@@ -80,9 +80,9 @@ When a player rolls doubles:
 - The player resolves the space they land on.
 - The player receives another roll after resolving the space, unless another rule prevents it.
 
-A player who rolls doubles three consecutive times during the same turn must immediately go to Jail.
+A player who rolls doubles three consecutive times during the same turn must immediately go to Pygame.
 
-When sent to Jail this way:
+When sent to Pygame this way:
 - The player does not move according to the third roll.
 - The player's turn ends immediately.
 - The player does not receive another roll.
@@ -95,9 +95,9 @@ A player's turn normally ends after:
 - Completing any available optional actions.
 - Declining or finishing other available actions.
 
-If the player rolled doubles, their next roll begins another turn segment unless they have been sent to Jail.
+If the player rolled doubles, their next roll begins another turn segment unless they have been sent to Pygame.
 
-A player in Jail follows the special Jail rules instead.
+A player in Pygame follows the special Pygame rules instead.
 
 ## 3.5 Player Elimination
 
@@ -145,10 +145,10 @@ The player must follow the exact movement instruction.
 
 If a card instructs a player to move past GO, they collect $200 unless the card explicitly states otherwise.
 
-## 4.5 Moving to Jail
+## 4.5 Moving to Pygame
 
-When instructed to go directly to Jail:
-- Move the player piece to the Jail space.
+When instructed to go directly to Pygame:
+- Move the player piece to the Pygame space.
 - Do not collect $200 for passing GO.
 - End the player's turn immediately.
 
@@ -236,18 +236,18 @@ No money is awarded for landing on this space.
 
 ## 5.8 Just Visiting
 
-The Jail corner also functions as a Just Visiting space.
+The Pygame corner also functions as a Just Visiting space.
 
-Players who land here through normal movement are not considered jailed.
+Players who land here through normal movement are not considered to be in Pygame.
 
 They may continue playing normally.
 
-## 5.9 Go to Jail
+## 5.9 Go to Pygame
 
-The Go to Jail space is located in the top-right corner
+The Go to Pygame space is located in the top-right corner
 
-When landing on the Go to Jail space:
-- Move directly to Jail, located in the bottom-left corner.
+When landing on the Go to Pygame space:
+- Move directly to Pygame, located in the bottom-left corner.
 - Do not collect $200 for passing GO.
 - End the turn immediately.
 
@@ -458,68 +458,68 @@ Possible effects include:
 - Receiving money.
 - Paying money.
 - Moving to another space.
-- Moving directly to Jail.
+- Moving directly to Pygame.
 - Collecting money from other players.
 - Paying money to other players.
-- Receiving a Get Out of Jail Free card.
+- Receiving a Get Out of Pygame Free card.
 
 The exact effects are defined in `assets/manifest/cards.json`.
 
 ## 10.3 Retained Cards
 
-A Get Out of Jail Free card may be retained until the player chooses to use it.
+A Get Out of Pygame Free card may be retained until the player chooses to use it.
 
 When used:
 - The card is returned to the bottom of its original deck.
-- The player is released from Jail without paying bail.
+- The player is released from Pygame without paying bail.
 
 A player may trade a retained card to another player.
 
 ---
 
-# 11. Jail
+# 11. Pygame
 
-## 11.1 Entering Jail
+## 11.1 Entering Pygame
 
-A player goes to Jail when:
-- Landing on the Go to Jail space.
-- Drawing a card that sends them to Jail.
+A player goes to Pygame when:
+- Landing on the Go to Pygame space.
+- Drawing a card that sends them to Pygame.
 - Rolling doubles three consecutive times during the same turn.
 
-When sent to Jail:
-- The player moves directly to the Jail space.
+When sent to Pygame:
+- The player moves directly to the Pygame space.
 - Their turn ends immediately.
 - They do not collect $200 for passing GO.
 
-## 11.2 Leaving Jail
+## 11.2 Leaving Pygame
 
-A jailed player may leave Jail by:
+A player in Pygame may leave Pygame by:
 
 1. Paying $50 to the bank before rolling.
-2. Using a Get Out of Jail Free card.
+2. Using a Get Out of Pygame Free card.
 3. Rolling doubles.
 
 ## 11.3 Rolling for Doubles
 
-A jailed player may attempt to roll doubles on their turn.
+A player in Pygame may attempt to roll doubles on their turn.
 
 If they roll doubles:
-- They leave Jail immediately.
+- They leave Pygame immediately.
 - They move the number of spaces shown by the dice.
 - They resolve the space they land on.
 - They do not receive an additional roll for rolling doubles during that turn.
 
 If they do not roll doubles, their turn ends.
 
-## 11.4 Maximum Jail Duration
+## 11.4 Maximum Pygame Duration
 
-A player may remain in Jail for up to three turns.
+A player may remain in Pygame for up to three turns.
 
 After failing to roll doubles on the third attempt, the player must pay $50 and move according to the dice roll.
 
-## 11.5 Jail Restrictions
+## 11.5 Pygame Restrictions
 
-A jailed player:
+A player in Pygame:
 - Cannot move normally around the board until released.
 - May still collect rent.
 - May still buy and sell properties.
@@ -538,7 +538,7 @@ Players may negotiate trades with one another.
 Trades may include:
 - Properties.
 - Money.
-- Get Out of Jail Free cards.
+- Get Out of Pygame Free cards.
 
 Trades are voluntary.
 
@@ -578,7 +578,7 @@ A player cannot simply continue playing with an unpaid debt.
 When a player goes bankrupt because of a debt owed to another player:
 - The creditor receives all remaining money.
 - The creditor receives the bankrupt player's properties.
-- Any retained Get Out of Jail Free cards are transferred to the creditor.
+- Any retained Get Out of Pygame Free cards are transferred to the creditor.
 - Any mortgages are handled according to the mortgage rules.
 - The bankrupt player is eliminated.
 
