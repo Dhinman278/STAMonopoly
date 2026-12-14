@@ -51,3 +51,19 @@ instructions in `.github/agents/`.
   skipped, and blocked validation.
 - For code changes, link the pull request to the issue and report its validation and
   QA evidence. Do not claim completion before required review and merge.
+
+## AI Efficiency Rules
+
+- Use the smallest relevant repository context.
+- Do not inspect the entire repository unless necessary.
+- Do not delegate to other agents unless explicitly requested.
+- Do not repeat work that has already been verified.
+- Do not rewrite unrelated files.
+- Do not create unnecessary documentation.
+- Prefer existing tools and automated tests over additional AI reviews.
+- Implement one clearly defined milestone at a time.
+- Run only relevant tests after changes.
+- Fix confirmed failures rather than repeatedly auditing successful work.
+- Keep final reports concise: files changed, tests run, results, blockers.
+- Never claim a test passed unless it was actually executed.
+- Ask before making architectural decisions that have not been approved.
