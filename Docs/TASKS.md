@@ -92,7 +92,7 @@ Supplemental, issue-linked specifications (if needed): `tasks/`.
 
 # PHASE 3 — CORE GAME ENGINE
 
-### TASK 3.1 — Initialize Game State
+### TASK 3.1 — Initialize Game State — [#6](https://github.com/Dhinman278/STAMonopoly/issues/6)
 ### TASK 3.2 — Implement Dice and Movement
 ### TASK 3.3 — Implement Property Purchasing
 ### TASK 3.4 — Implement Rent Calculations

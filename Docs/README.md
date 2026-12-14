@@ -17,6 +17,7 @@ STAMonopoly/
 ├── src/
 │   ├── board-data.js         # Board labels, geometry, and verified artwork mapping
 │   └── board-ui.js           # Overlay rendering and information-panel selection
+├── backend/                  # Java 25 / Spring Boot backend foundation
 ├── .github/
 │   ├── agents/               # Architect, Builder, Manifest, Orchestrator, and QA agents
 │   ├── ISSUE_TEMPLATE/       # Development task issue form
