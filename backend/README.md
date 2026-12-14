@@ -11,6 +11,16 @@ mvn -f backend/pom.xml clean verify
 mvn -f backend/pom.xml spring-boot:run
 ```
 
-The initial game setup behavior is limited to the documented 2–6 player range,
-$1,500 starting balance, and GO starting position. It does not yet model player-piece
-selection or the dice-based turn-order assignment required before a playable game begins.
+Game setup accepts 2–6 named players, each with a unique configured piece identifier.
+It assigns unique internal IDs, the documented $1,500 starting balance, and GO position.
+For turn order, the caller requests a roll for a player; the backend generates both
+six-sided dice values and stores them with their total. Turn-order groups are available
+only after every player has rolled. Non-tied totals are ordered descending; ties remain
+explicit unresolved groups and are never broken automatically. Tests can inject a
+controlled die-value source; normal operation uses random values.
+
+The approved inventory is defined by `PieceInventory.approved()` and contains only
+`mouse` (Mouse), `keyboard` (Keyboard), `speaker` (Speaker), `headphones` (Headphones),
+`usb_stick` (USB Stick), and `controller` (Controller). Setup uses this inventory
+directly and rejects other identifiers. Piece identifiers and display names are
+independent of artwork paths; no reference images are used as game content.
