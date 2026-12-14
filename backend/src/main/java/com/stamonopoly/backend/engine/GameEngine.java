@@ -1,11 +1,14 @@
 package com.stamonopoly.backend.engine;
 
+import com.stamonopoly.backend.domain.Board;
+import com.stamonopoly.backend.domain.BoardMovement;
 import com.stamonopoly.backend.domain.BoardPosition;
+import com.stamonopoly.backend.domain.BoardSpaceType;
 import com.stamonopoly.backend.domain.DiceRoll;
 import com.stamonopoly.backend.domain.GamePiece;
 import com.stamonopoly.backend.domain.GameState;
-import com.stamonopoly.backend.domain.Player;
 import com.stamonopoly.backend.domain.PieceInventory;
+import com.stamonopoly.backend.domain.Player;
 import com.stamonopoly.backend.domain.PlayerSetup;
 import com.stamonopoly.backend.domain.TurnOrder;
 
@@ -27,6 +30,7 @@ public final class GameEngine {
     private static final int DIE_MAXIMUM_EXCLUSIVE = 7;
 
     private final IntSupplier dieValueSource;
+    private final Board board = Board.standard();
     private GameState currentGame;
 
     public GameEngine() {
@@ -95,5 +99,57 @@ public final class GameEngine {
                 currentGame.players(),
                 new TurnOrder(currentGame.turnOrder().playerIds(), rolls));
         return currentGame;
+    }
+
+    public MovementResult movePlayer(int playerId, int movementDistance) {
+        if (currentGame == null) {
+            throw new IllegalStateException("Create a game before moving a player.");
+        }
+
+        int playerIndex = -1;
+        for (int index = 0; index < currentGame.players().size(); index++) {
+            if (currentGame.players().get(index).id() == playerId) {
+                playerIndex = index;
+                break;
+            }
+        }
+        if (playerIndex < 0) {
+            throw new IllegalArgumentException("Player is not part of this game.");
+        }
+
+        Player player = currentGame.players().get(playerIndex);
+        if (player.inPygame()) {
+            throw new IllegalStateException("A player in Pygame cannot move before being released.");
+        }
+
+        BoardMovement movement = board.move(player.position(), movementDistance);
+        BoardSpaceType landedType = board.spaceAt(movement.destination()).type();
+        boolean sentToPygame = landedType == BoardSpaceType.GO_TO_PYGAME;
+        BoardPosition finalPosition = sentToPygame
+                ? board.positionOf("corner-sw")
+                : movement.destination();
+        boolean goSalaryAwarded = movement.passedGo() && !sentToPygame;
+        int updatedBalance = goSalaryAwarded
+                ? Math.addExact(player.balance(), 200)
+                : player.balance();
+        Player movedPlayer = new Player(
+                player.id(),
+                player.name(),
+                player.piece(),
+                updatedBalance,
+                finalPosition,
+                sentToPygame);
+
+        List<Player> players = new ArrayList<>(currentGame.players());
+        players.set(playerIndex, movedPlayer);
+        currentGame = new GameState(players, currentGame.turnOrder());
+
+        return new MovementResult(
+                currentGame,
+                movement.destination(),
+                finalPosition,
+                goSalaryAwarded,
+                sentToPygame,
+                sentToPygame);
     }
 }

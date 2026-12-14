@@ -5,6 +5,7 @@ import com.stamonopoly.backend.domain.DiceRoll;
 import com.stamonopoly.backend.domain.GamePiece;
 import com.stamonopoly.backend.domain.GameState;
 import com.stamonopoly.backend.domain.PieceInventory;
+import com.stamonopoly.backend.domain.Player;
 import com.stamonopoly.backend.domain.PlayerSetup;
 import com.stamonopoly.backend.domain.TurnOrderGroup;
 import org.junit.jupiter.api.Test;
@@ -224,5 +225,102 @@ class GameEngineTest {
         assertEquals(game.players().get(0).name(), game.players().get(1).name());
         assertEquals(1, game.players().get(0).id());
         assertEquals(2, game.players().get(1).id());
+    }
+
+    @Test
+    void normalMovementUpdatesPlayerPositionWithoutAwardingGoSalary() {
+        GameEngine engine = new GameEngine();
+        engine.createInitialState(setup(2));
+
+        MovementResult result = engine.movePlayer(1, 8);
+
+        assertEquals(new BoardPosition(8), result.finalPosition());
+        assertFalse(result.goSalaryAwarded());
+        assertFalse(result.sentToPygame());
+        assertFalse(result.turnEndsImmediately());
+        assertEquals(1_500, result.gameState().players().get(0).balance());
+    }
+
+    @Test
+    void awardsGoSalaryWhenLandingOnOrPassingGo() {
+        GameEngine engine = new GameEngine();
+        engine.createInitialState(setup(2));
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 2);
+
+        MovementResult landingOnGo = engine.movePlayer(1, 2);
+
+        assertEquals(BoardPosition.GO, landingOnGo.finalPosition());
+        assertTrue(landingOnGo.goSalaryAwarded());
+        assertEquals(1_700, landingOnGo.gameState().players().get(0).balance());
+        MovementResult moveAfterGo = engine.movePlayer(1, 2);
+        assertFalse(moveAfterGo.goSalaryAwarded());
+        assertEquals(1_700, moveAfterGo.gameState().players().get(0).balance());
+
+        engine.movePlayer(2, 12);
+        engine.movePlayer(2, 12);
+        engine.movePlayer(2, 12);
+        engine.movePlayer(2, 3);
+        MovementResult passingGo = engine.movePlayer(2, 2);
+
+        assertEquals(new BoardPosition(1), passingGo.finalPosition());
+        assertTrue(passingGo.goSalaryAwarded());
+        assertEquals(1_700, passingGo.gameState().players().get(1).balance());
+    }
+
+    @Test
+    void sendsPlayerToPygameWithoutGoSalaryAndEndsTurn() {
+        GameEngine engine = new GameEngine();
+        engine.createInitialState(setup(2));
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 6);
+
+        MovementResult result = engine.movePlayer(1, 12);
+
+        assertEquals(new BoardPosition(30), result.landedPosition());
+        assertEquals(new BoardPosition(10), result.finalPosition());
+        assertFalse(result.goSalaryAwarded());
+        assertTrue(result.sentToPygame());
+        assertTrue(result.turnEndsImmediately());
+        assertEquals(1_500, result.gameState().players().get(0).balance());
+        assertTrue(result.gameState().players().get(0).inPygame());
+        assertThrows(IllegalStateException.class, () -> engine.movePlayer(1, 2));
+    }
+
+    @Test
+    void normalLandingOnPygameIsJustVisiting() {
+        GameEngine engine = new GameEngine();
+        engine.createInitialState(setup(2));
+        engine.movePlayer(2, 8);
+
+        MovementResult result = engine.movePlayer(2, 2);
+
+        assertEquals(new BoardPosition(10), result.finalPosition());
+        assertFalse(result.gameState().players().get(1).inPygame());
+        assertFalse(result.sentToPygame());
+        assertFalse(result.turnEndsImmediately());
+    }
+
+    @Test
+    void rejectsInvalidMovementAndUnknownPlayersWithoutChangingState() {
+        GameEngine engine = new GameEngine();
+        assertThrows(IllegalStateException.class, () -> engine.movePlayer(1, 2));
+        engine.createInitialState(setup(2));
+
+        assertThrows(IllegalArgumentException.class, () -> engine.movePlayer(99, 2));
+        assertThrows(IllegalArgumentException.class, () -> engine.movePlayer(1, 1));
+        assertThrows(IllegalArgumentException.class, () -> engine.movePlayer(1, 13));
+        MovementResult afterInvalidMoves = engine.movePlayer(1, 2);
+        assertEquals(new BoardPosition(2), afterInvalidMoves.finalPosition());
+        assertEquals(1_500, afterInvalidMoves.gameState().players().get(0).balance());
+        assertThrows(IllegalArgumentException.class, () -> new Player(
+                1,
+                "Player",
+                new GamePiece("mouse"),
+                1_500,
+                BoardPosition.GO,
+                true));
     }
 }
