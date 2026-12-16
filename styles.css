@@ -152,12 +152,128 @@ h1 {
 }
 
 .details-card,
-.selection-prompt {
+.selection-prompt,
+.player-bank-entries {
   padding: 1rem;
   border: 1px solid #c8d0d8;
   border-radius: 0.5rem;
   background: #fff;
   box-shadow: 0 2px 8px rgb(23 33 43 / 7%);
+}
+
+.player-bank-panel {
+  margin-top: 1.25rem;
+}
+
+.player-bank-panel h2 {
+  margin-bottom: 0.5rem;
+  font-size: 1.2rem;
+}
+
+.panel-illustrative-note {
+  margin-bottom: 0.65rem;
+  color: #4b5563;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.player-bank-entries {
+  padding: 0.5rem;
+}
+
+.player-bank-entry + .player-bank-entry {
+  border-top: 1px solid #d5dbe1;
+}
+
+.player-bank-toggle {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #17212b;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.player-bank-toggle::after {
+  flex: 0 0 auto;
+  content: "+";
+  font-size: 1.2rem;
+}
+
+.player-bank-toggle[aria-expanded="true"]::after {
+  content: "−";
+}
+
+.player-bank-toggle:hover:not(:disabled) {
+  background: #f0f4f7;
+}
+
+.player-bank-toggle:focus-visible,
+#player-bank-heading:focus-visible {
+  outline: 3px solid #174ea6;
+  outline-offset: 2px;
+}
+
+.player-bank-toggle:disabled {
+  color: #65717d;
+  cursor: not-allowed;
+}
+
+.player-bank-entry.is-eliminated {
+  background: #f0f1f2;
+  color: #5b6269;
+}
+
+.eliminated-label {
+  flex: 0 0 auto;
+  color: #555d65;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.player-bank-content {
+  padding: 0 0.65rem 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.player-bank-content p {
+  margin-bottom: 0.65rem;
+  line-height: 1.4;
+}
+
+.player-bank-group {
+  margin: 0.8rem 0 0;
+  padding: 0;
+}
+
+.player-bank-group h4 {
+  margin: 0 0 0.2rem;
+  font-size: 0.9rem;
+}
+
+.player-bank-group ul {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.player-bank-group li + li {
+  margin-top: 0.15rem;
+}
+
+.player-bank-group-empty {
+  margin: 0;
+  color: #536171;
 }
 
 .details-card h3 {
