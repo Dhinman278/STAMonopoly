@@ -525,3 +525,101 @@ h1 {
     transition: background-color 120ms ease, border-color 120ms ease;
   }
 }
+
+/* Main menu */
+.menu-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #f3f5f7;
+}
+
+.menu-app {
+  display: grid;
+  width: min(100% - 2rem, 1440px);
+  min-height: 100vh;
+  min-height: 100svh;
+  grid-template-rows: auto 1fr;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vh, 3.5rem) 0;
+}
+
+.menu-header {
+  display: flex;
+  justify-content: center;
+}
+
+.menu-logo {
+  display: block;
+  width: min(639px, 85vw);
+  height: auto;
+  align-self: start;
+}
+
+.menu-options {
+  display: grid;
+  width: min(100%, 22rem);
+  align-content: center;
+  justify-self: center;
+  gap: 0.9rem;
+  padding: 2rem 0 4rem;
+}
+
+.menu-button {
+  min-height: 3.25rem;
+  padding: 0.75rem 1.25rem;
+  border: 2px solid #536171;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: #17212b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.menu-button:hover {
+  background: #e8edf1;
+}
+
+.menu-button:focus-visible {
+  outline: 3px solid #174ea6;
+  outline-offset: 3px;
+}
+
+.menu-button-primary {
+  border-color: #175c35;
+  background: #176b3a;
+  color: #fff;
+}
+
+.menu-button-primary:hover {
+  background: #12552e;
+}
+
+.menu-button-quit {
+  position: fixed;
+  z-index: 1;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  left: max(1rem, env(safe-area-inset-left));
+  min-width: 7rem;
+  border-color: #8c1d18;
+  background: #a9231d;
+  color: #fff;
+}
+
+.menu-button-quit:hover {
+  background: #861b16;
+}
+
+@media (max-width: 480px) {
+  .menu-app {
+    width: min(100% - 1.5rem, 1440px);
+    padding-top: 1.5rem;
+  }
+
+  .menu-options {
+    width: min(100%, 22rem);
+  }
+}
