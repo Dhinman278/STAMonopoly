@@ -94,11 +94,19 @@
 
   const playerBankEntries = document.getElementById("player-bank-entries");
   const playerBankHeading = document.getElementById("player-bank-heading");
+  const imageViewer = document.getElementById("card-image-viewer");
+  const imageViewerTitle = document.getElementById("card-image-viewer-title");
+  const imageViewerImage = document.getElementById("card-image-viewer-image");
+  const imageViewerFallback = document.getElementById("card-image-viewer-fallback");
+  const imageViewerClose = document.getElementById("card-image-viewer-close");
   const groupDefinitions = [
-    ["repositories", "Repositories"],
-    ["sprints", "Sprints"],
-    ["developerTools", "Developer tools"]
+    ["repositories", "Repositories", /^repository\d+\.png$/],
+    ["sprints", "Sprints", /^sprint\d+\.png$/],
+    ["developerTools", "Developer tools", /^(vscode|github)\.png$/]
   ];
+  const spacesById = new Map(spaces.map(function (space) {
+    return [space.id, space];
+  }));
   const illustrativePlaceholderState = {
     players: [
       {
@@ -106,9 +114,10 @@
         name: "Player One",
         isYou: true,
         money: 1500,
+        boardSpaceId: "corner-nw",
         owned: {
-          repositories: ["Illustrative repository"],
-          sprints: ["Illustrative sprint"],
+          repositories: ["north-01"],
+          sprints: ["north-05"],
           developerTools: []
         },
         holdsGetOutOfPygameFreeCard: true,
@@ -119,10 +128,11 @@
         name: "Player Two",
         isYou: false,
         money: 1200,
+        boardSpaceId: "north-02",
         owned: {
           repositories: [],
-          sprints: ["Illustrative sprint"],
-          developerTools: ["Illustrative developer tool"]
+          sprints: ["east-05"],
+          developerTools: ["north-08"]
         },
         holdsGetOutOfPygameFreeCard: false,
         eliminated: false
@@ -132,6 +142,7 @@
         name: "Player Three",
         isYou: false,
         money: 0,
+        boardSpaceId: "corner-sw",
         owned: {
           repositories: [],
           sprints: [],
@@ -143,18 +154,20 @@
     ],
     bank: {
       available: {
-        repositories: ["Illustrative repository"],
-        sprints: [],
-        developerTools: ["Illustrative developer tool"]
+        repositories: ["north-03", "south-01"],
+        sprints: ["south-05"],
+        developerTools: ["west-08"]
       },
-      illustrativeEquipment: {
-        computers: 2,
-        servers: 1
+      buildings: {
+        houses: 2,
+        hotels: 1
       }
     }
   };
   let currentPlayerBankState = null;
   let expandedEntry = null;
+  let imageViewerTrigger = null;
+  let imageViewerPath = "";
 
   function isRecord(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -166,13 +179,23 @@
     }
   }
 
-  function requireStringArray(value, path) {
-    if (!Array.isArray(value) || value.some(function (item) {
-      return typeof item !== "string";
-    })) {
-      throw new TypeError(path + " must be an array of strings.");
+  function requireCardSpaceIds(value, path, groupKey) {
+    if (!Array.isArray(value)) {
+      throw new TypeError(path + " must be an array of board-space IDs.");
     }
-    return value.slice();
+    const definition = groupDefinitions.find(function (group) {
+      return group[0] === groupKey;
+    });
+    return value.map(function (id, index) {
+      if (typeof id !== "string" || id.trim() === "") {
+        throw new TypeError(path + "[" + index + "] must be a nonblank board-space ID.");
+      }
+      const space = spacesById.get(id);
+      if (!space || typeof space.label !== "string" || !definition[2].test(space.card || "")) {
+        throw new TypeError(path + "[" + index + "] must identify a board space with verified card artwork.");
+      }
+      return id;
+    });
   }
 
   function validatePlayerBankState(nextState) {
@@ -183,7 +206,7 @@
     }
     requireRecord(nextState.bank, "State.bank");
     requireRecord(nextState.bank.available, "State.bank.available");
-    requireRecord(nextState.bank.illustrativeEquipment, "State.bank.illustrativeEquipment");
+    requireRecord(nextState.bank.buildings, "State.bank.buildings");
 
     let designatedHumanCount = 0;
     const seenIds = new Set();
@@ -200,6 +223,9 @@
       if (typeof player.name !== "string" || player.name.trim() === "") {
         throw new TypeError(path + ".name must be a nonblank string.");
       }
+      if (typeof player.boardSpaceId !== "string" || player.boardSpaceId.trim() === "") {
+        throw new TypeError(path + ".boardSpaceId must be a nonblank string.");
+      }
       if (typeof player.isYou !== "boolean" ||
           typeof player.eliminated !== "boolean" ||
           typeof player.holdsGetOutOfPygameFreeCard !== "boolean") {
@@ -215,7 +241,11 @@
 
       const owned = {};
       groupDefinitions.forEach(function (group) {
-        owned[group[0]] = requireStringArray(player.owned[group[0]], path + ".owned." + group[0]);
+        owned[group[0]] = requireCardSpaceIds(
+          player.owned[group[0]],
+          path + ".owned." + group[0],
+          group[0]
+        );
       });
 
       return {
@@ -223,6 +253,7 @@
         name: player.name,
         isYou: player.isYou,
         money: player.money,
+        boardSpaceId: player.boardSpaceId,
         owned: owned,
         holdsGetOutOfPygameFreeCard: player.holdsGetOutOfPygameFreeCard,
         eliminated: player.eliminated
@@ -234,16 +265,16 @@
 
     const available = {};
     groupDefinitions.forEach(function (group) {
-      available[group[0]] = requireStringArray(
+      available[group[0]] = requireCardSpaceIds(
         nextState.bank.available[group[0]],
-        "State.bank.available." + group[0]
+        "State.bank.available." + group[0],
+        group[0]
       );
     });
-    const equipment = nextState.bank.illustrativeEquipment;
-    ["computers", "servers"].forEach(function (key) {
-      if (!Number.isInteger(equipment[key]) || equipment[key] < 0) {
-        throw new TypeError("State.bank.illustrativeEquipment." + key +
-          " must be a nonnegative integer.");
+    const buildings = nextState.bank.buildings;
+    ["houses", "hotels"].forEach(function (key) {
+      if (!Number.isInteger(buildings[key]) || buildings[key] < 0) {
+        throw new TypeError("State.bank.buildings." + key + " must be a nonnegative integer.");
       }
     });
 
@@ -251,9 +282,9 @@
       players: players,
       bank: {
         available: available,
-        illustrativeEquipment: {
-          computers: equipment.computers,
-          servers: equipment.servers
+        buildings: {
+          houses: buildings.houses,
+          hotels: buildings.hotels
         }
       }
     };
@@ -269,17 +300,104 @@
     return element;
   }
 
-  function appendGroup(parent, items, label) {
+  function openImageViewer(space, trigger) {
+    imageViewerPath = "assets/raw/" + space.card;
+    imageViewerTrigger = trigger;
+    imageViewerTitle.textContent = space.label;
+    imageViewerImage.hidden = false;
+    imageViewerImage.alt = "Enlarged card artwork for " + space.label;
+    imageViewerFallback.hidden = true;
+    imageViewerFallback.textContent = "";
+    imageViewerImage.src = imageViewerPath;
+    imageViewer.hidden = false;
+    imageViewerClose.focus();
+  }
+
+  function closeImageViewer() {
+    if (imageViewer.hidden) {
+      return;
+    }
+    imageViewer.hidden = true;
+    const trigger = imageViewerTrigger;
+    imageViewerTrigger = null;
+    if (trigger && trigger.isConnected) {
+      trigger.focus();
+    } else {
+      playerBankHeading.focus();
+    }
+  }
+
+  function appendCard(parent, boardSpaceId) {
+    const space = spacesById.get(boardSpaceId);
+    const listItem = document.createElement("li");
+    const button = document.createElement("button");
+    const image = document.createElement("img");
+    listItem.className = "player-bank-card";
+    button.type = "button";
+    button.className = "player-bank-card-button";
+    button.setAttribute("aria-label", "View " + space.label + " card image enlarged");
+    image.alt = "Card artwork for " + space.label;
+    image.src = "assets/raw/" + space.card;
+    image.addEventListener("error", function () {
+      if (image.getAttribute("src") === "assets/raw/" + space.card) {
+        image.hidden = true;
+        appendText(button, "span", "player-bank-card-image-fallback",
+          "Card image unavailable: " + space.label);
+      }
+    });
+    button.appendChild(image);
+    button.addEventListener("click", function () {
+      openImageViewer(space, button);
+    });
+    listItem.appendChild(button);
+    parent.appendChild(listItem);
+  }
+
+  function appendGroup(parent, boardSpaceIds, label) {
     const group = document.createElement("section");
     group.className = "player-bank-group";
     appendText(group, "h4", "", label);
-    if (items.length === 0) {
+    if (boardSpaceIds.length === 0) {
       appendText(group, "p", "player-bank-group-empty", "None");
     } else {
       const list = document.createElement("ul");
-      items.forEach(function (item) {
-        appendText(list, "li", "", item);
+      list.className = "player-bank-card-list";
+      boardSpaceIds.forEach(function (boardSpaceId) {
+        appendCard(list, boardSpaceId);
       });
+      group.appendChild(list);
+    }
+    parent.appendChild(group);
+  }
+
+  function appendBuildingGroup(parent, count, assetPath, singularLabel) {
+    const group = document.createElement("section");
+    group.className = "player-bank-group";
+    appendText(group, "h4", "", singularLabel + "s (" + count + " available)");
+    if (count === 0) {
+      appendText(group, "p", "player-bank-group-empty", "None available");
+    } else {
+      const list = document.createElement("ul");
+      list.className = "player-bank-buildings";
+      for (let index = 0; index < count; index += 1) {
+        const item = document.createElement("li");
+        const image = document.createElement("img");
+        const fallback = document.createElement("span");
+        item.className = "player-bank-building";
+        image.src = assetPath;
+        image.alt = "Bank " + singularLabel.toLowerCase() + " illustration " +
+          (index + 1) + " of " + count;
+        fallback.className = "player-bank-building-fallback";
+        fallback.textContent = singularLabel + " image unavailable";
+        fallback.hidden = true;
+        image.addEventListener("error", function () {
+          image.hidden = true;
+          fallback.hidden = false;
+        });
+        item.appendChild(image);
+        item.appendChild(fallback);
+        list.appendChild(item);
+      }
       group.appendChild(list);
     }
     parent.appendChild(group);
@@ -326,6 +444,13 @@
     });
   }
 
+  function playerLocationLabel(player) {
+    const space = spacesById.get(player.boardSpaceId);
+    return space && space.label
+      ? space.label
+      : "Unknown board location (" + player.boardSpaceId + ")";
+  }
+
   function renderPlayerBankPanel(nextState) {
     const activeElement = document.activeElement;
     const focusedEntry = activeElement && playerBankEntries.contains(activeElement)
@@ -357,6 +482,7 @@
       const label = player.name + (player.isYou ? " (You)" : "");
       const entry = makeEntry(entryKey, label, player.eliminated);
       appendText(entry.content, "p", "", "Current money: $" + player.money);
+      appendText(entry.content, "p", "", "Board location: " + playerLocationLabel(player));
       groupDefinitions.forEach(function (group) {
         appendGroup(entry.content, player.owned[group[0]], group[1]);
       });
@@ -377,19 +503,11 @@
     groupDefinitions.forEach(function (group) {
       appendGroup(bank.content, nextState.bank.available[group[0]], group[1]);
     });
-    appendText(bank.content, "p", "", "Illustrative equipment counts only; not official game supplies.");
-    appendText(
-      bank.content,
-      "p",
-      "",
-      "Computers: " + nextState.bank.illustrativeEquipment.computers
-    );
-    appendText(
-      bank.content,
-      "p",
-      "",
-      "Servers: " + nextState.bank.illustrativeEquipment.servers
-    );
+    appendText(bank.content, "p", "", "Illustrative building counts only; not live game supplies.");
+    appendBuildingGroup(bank.content, nextState.bank.buildings.houses,
+      "assets/reference/House.png", "House");
+    appendBuildingGroup(bank.content, nextState.bank.buildings.hotels,
+      "assets/reference/Hotel.png", "Hotel");
     setExpandedEntry(expandedEntry);
 
     if (wasFocusWithinPanel) {
@@ -426,6 +544,29 @@
     }
   };
   window.STAMonopolyPlayerBankPanel.update(illustrativePlaceholderState);
+
+  imageViewerImage.addEventListener("error", function () {
+    if (!imageViewer.hidden && imageViewerPath &&
+        imageViewerImage.getAttribute("src") === imageViewerPath) {
+      imageViewerImage.hidden = true;
+      imageViewerFallback.textContent = "Card image unavailable: " + imageViewerTitle.textContent;
+      imageViewerFallback.hidden = false;
+    }
+  });
+  imageViewer.addEventListener("click", closeImageViewer);
+  imageViewerClose.addEventListener("click", closeImageViewer);
+  document.addEventListener("keydown", function (event) {
+    if (imageViewer.hidden) {
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeImageViewer();
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      imageViewerClose.focus();
+    }
+  });
 
   cardImage.addEventListener("error", function () {
     if (selectedSpace && selectedSpace.card &&
