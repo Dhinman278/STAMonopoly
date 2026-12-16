@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Choose the players and pieces for a STAMonopoly game.">
+    <title>STAMonopoly — Game Settings</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="src/game-settings-ui.js" defer></script>
+  </head>
+  <body class="game-settings-page">
+    <button class="menu-button settings-back" id="settings-back" type="button">Back</button>
+
+    <main class="settings-app">
+      <header class="settings-header">
+        <h1>Game Settings</h1>
+        <p>Set up the players and choose a unique piece for each player.</p>
+      </header>
+
+      <section class="settings-panel" aria-labelledby="players-heading">
+        <div class="player-count-control">
+          <div>
+            <h2 id="players-heading">Number of Players</h2>
+            <p class="settings-help">Choose between 2 and 6 players.</p>
+          </div>
+          <div class="player-count-buttons">
+            <button class="count-button" id="remove-player" type="button"
+              aria-label="Remove last player" aria-controls="player-profiles">−</button>
+            <output id="player-count" class="player-count" aria-live="polite">2</output>
+            <button class="count-button" id="add-player" type="button"
+              aria-label="Add player" aria-controls="player-profiles">+</button>
+          </div>
+        </div>
+
+        <div id="player-profiles" class="player-profiles" role="group"
+          aria-label="Player profiles"></div>
+      </section>
+
+      <p class="settings-status" id="settings-status" aria-live="polite">
+        Choose a unique piece for every player before starting.
+      </p>
+      <footer class="settings-footer">
+        <button class="menu-button menu-button-primary settings-start" id="start-game" type="button">
+          Start Game
+        </button>
+      </footer>
+    </main>
+
+    <dialog class="discard-dialog" id="discard-dialog" aria-labelledby="discard-title"
+      aria-describedby="discard-description">
+      <h2 id="discard-title">Discard player settings?</h2>
+      <p id="discard-description">Your player names and piece choices will be lost if you return to the main menu.</p>
+      <div class="discard-actions">
+        <button class="menu-button" id="keep-settings" type="button" autofocus>Keep Settings</button>
+        <button class="menu-button discard-confirm" id="discard-settings" type="button">
+          Discard and Return
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>

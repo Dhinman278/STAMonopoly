@@ -19,8 +19,12 @@ never infer or invent school-specific content.
 - The approved selectable pieces are exactly `mouse` (Mouse), `keyboard` (Keyboard),
   `speaker` (Speaker), `headphones` (Headphones), `usb_stick` (USB Stick), and
   `controller` (Controller). Do not add pieces without owner approval.
-- Files in `assets/reference/` are reference artwork, not approved selectable game
-  pieces or game artwork. Do not associate them with the approved piece identifiers.
+- `assets/reference/Piece1.png`–`Piece6.png` are owner-approved previews for the
+  existing selectable pieces, in order: `mouse` (Mouse), `keyboard` (Keyboard),
+  `speaker` (Speaker), `headphones` (Headphones), `usb_stick` (USB Stick), and
+  `controller` (Controller). This is an approved visual mapping only; these files
+  do not change piece identifiers or game rules. Other files in `assets/reference/`
+  remain reference artwork and must not be treated as approved game content.
 
 ## Development Workflow
 
@@ -35,9 +39,12 @@ distinct expertise is needed, not as a mandatory sequence.
 
 ```text
 STAMonopoly/
-├── index.html                # Visual-only selectable board prototype
+├── index.html                # Main menu
+├── game-settings.html        # Transient player and piece setup screen
+├── board.html                # Visual-only selectable board prototype
 ├── styles.css
 ├── src/
+│   ├── game-settings-ui.js   # Player profile and piece-selection interactions
 │   ├── board-data.js         # Board labels, geometry, and verified artwork mapping
 │   └── board-ui.js           # Overlay rendering and information-panel selection
 ├── backend/                  # Java 25 / Spring Boot backend foundation
@@ -61,9 +68,11 @@ STAMonopoly/
 
 ## Current Prototype Status
 
-A visual-only board prototype is available from the repository root (`index.html`).
-It displays original board artwork, provides selectable spaces, and shows verified
-property-card artwork where available. It is not connected to the backend. The
-backend currently provides its Java/Spring foundation and initial game setup; broader
-gameplay mechanics, engine-connected UI, validated content manifests, and gameplay
-integration remain future work.
+The main menu (`index.html`) routes Play Game to `game-settings.html`, where player
+names and unique pieces are held only for the current page view; starting navigates
+to the existing board prototype. The board (`board.html`) displays original board
+artwork, provides selectable spaces, and shows verified property-card artwork where
+available. Neither screen is connected to the backend. The backend currently provides
+its Java/Spring foundation and initial game setup; broader gameplay mechanics,
+engine-connected UI, validated content manifests, and gameplay integration remain
+future work.
