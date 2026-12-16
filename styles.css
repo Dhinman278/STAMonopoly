@@ -691,6 +691,16 @@ h1 {
   filter: grayscale(1);
 }
 
+.achievement-list li[data-unlocked="true"] .achievement-image {
+  filter: none;
+}
+
+.achievement-persistence-status {
+  margin: 0.5rem 0 0;
+  color: #7f1d1d;
+  font-weight: 700;
+}
+
 /* Rulebook */
 .rulebook-page {
   min-height: 100vh;
@@ -715,6 +725,21 @@ h1 {
 
 .rulebook-app h1 {
   margin-bottom: 1.5rem;
+}
+
+.rulebook-section-navigation {
+  margin: 0 0 1.5rem;
+  padding: 1rem 1rem 1rem 2.5rem;
+  border: 1px solid #c8d0d8;
+  border-radius: 0.35rem;
+  background: #f7f9fa;
+}
+
+.rulebook-section-navigation ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.35rem 1rem;
+  margin: 0;
 }
 
 .rulebook-app h2 {
