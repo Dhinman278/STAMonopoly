@@ -768,6 +768,273 @@ h1 {
   outline-offset: 3px;
 }
 
+/* Game settings */
+.game-settings-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 5.75rem 0 2rem;
+  background-color: #f3f5f7;
+  background-image: url("assets/reference/apbg.png");
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.settings-app {
+  width: min(100% - 2rem, 850px);
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem);
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 96%);
+}
+
+.settings-back {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+}
+
+.settings-header {
+  margin-bottom: 1.5rem;
+}
+
+.settings-header h1 {
+  margin-bottom: 0.4rem;
+  font-size: clamp(2.2rem, 6vw, 3.25rem);
+}
+
+.settings-header p,
+.settings-help {
+  margin-bottom: 0;
+  color: #45515e;
+  line-height: 1.5;
+}
+
+.settings-panel {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #c8d0d8;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.player-count-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #d5dbe1;
+}
+
+.player-count-control h2 {
+  margin-bottom: 0.3rem;
+  font-size: 1.2rem;
+}
+
+.settings-help {
+  font-size: 0.9rem;
+}
+
+.player-count-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.count-button {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 2px solid #536171;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #17212b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+
+.count-button:hover:not(:disabled) {
+  background: #e8edf1;
+}
+
+.count-button:disabled {
+  color: #65717d;
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.count-button:focus-visible,
+.profile-field input:focus-visible,
+.profile-field select:focus-visible,
+.discard-dialog button:focus-visible {
+  outline: 3px solid #174ea6;
+  outline-offset: 3px;
+}
+
+.player-count {
+  min-width: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.player-profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+.player-profile {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #c8d0d8;
+  border-radius: 0.4rem;
+  background: #f8fafb;
+}
+
+.player-profile-heading {
+  margin-bottom: 1rem;
+  font-size: 1.1rem;
+}
+
+.profile-fields {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.profile-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.4rem;
+}
+
+.profile-field label {
+  font-weight: 700;
+}
+
+.profile-field input,
+.profile-field select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #7b8792;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #17212b;
+  font: inherit;
+}
+
+.profile-field [aria-invalid="true"] {
+  border-color: #9b1c1c;
+}
+
+.field-error {
+  min-height: 1.1em;
+  color: #7f1d1d;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.piece-preview {
+  display: block;
+  width: 100%;
+  height: 145px;
+  padding: 0.5rem;
+  border: 1px dashed #9aa7b4;
+  background: #fff;
+  object-fit: contain;
+}
+
+.piece-preview-placeholder {
+  display: grid;
+  min-height: 145px;
+  margin: 0;
+  padding: 1rem;
+  place-items: center;
+  border: 1px dashed #9aa7b4;
+  color: #536171;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.settings-status {
+  margin: 1rem 0 0;
+  color: #344253;
+  line-height: 1.5;
+}
+
+.settings-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+.settings-start {
+  min-width: 12rem;
+}
+
+.discard-dialog {
+  width: min(calc(100% - 2rem), 32rem);
+  padding: 1.5rem;
+  border: 1px solid #8a96a2;
+  border-radius: 0.5rem;
+  color: #17212b;
+}
+
+.discard-dialog::backdrop {
+  background: rgb(10 18 27 / 65%);
+}
+
+.discard-dialog h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.35rem;
+}
+
+.discard-dialog p {
+  line-height: 1.5;
+}
+
+.discard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.discard-actions .menu-button {
+  font-size: 1rem;
+}
+
+.discard-confirm {
+  border-color: #8c1d18;
+  background: #a9231d;
+  color: #fff;
+}
+
+.discard-confirm:hover {
+  background: #861b16;
+}
+
+@media (max-width: 480px) {
+  .game-settings-page {
+    padding-top: 5.25rem;
+  }
+
+  .settings-app {
+    width: min(100% - 1.5rem, 850px);
+    padding: 1.25rem 1rem;
+  }
+
+  .player-count-control {
+    align-items: flex-start;
+  }
+}
+
 @media (max-width: 480px) {
   .achievements-app {
     width: min(100% - 1.5rem, 696px);
