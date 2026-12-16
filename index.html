@@ -45,6 +45,19 @@
             <div id="player-bank-entries" class="player-bank-entries"></div>
           </section>
           <p class="prototype-note">This screen is a visual prototype only; it is not connected to the planned game engine.</p>
+          <div id="card-image-viewer" class="card-image-viewer" role="dialog" aria-modal="true"
+            aria-labelledby="card-image-viewer-title" aria-describedby="card-image-viewer-hint"
+            tabindex="-1" hidden>
+            <div class="card-image-viewer-content">
+              <div class="card-image-viewer-header">
+                <h2 id="card-image-viewer-title" class="visually-hidden"></h2>
+                <button id="card-image-viewer-close" class="card-image-viewer-close" type="button">Close</button>
+              </div>
+              <img id="card-image-viewer-image" alt="">
+              <p id="card-image-viewer-fallback" class="card-image-viewer-fallback" hidden></p>
+              <p id="card-image-viewer-hint" class="card-image-viewer-hint">Click anywhere to close, or press Escape.</p>
+            </div>
+          </div>
         </aside>
       </div>
     </main>
