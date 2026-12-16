@@ -530,7 +530,10 @@ h1 {
 .menu-page {
   min-height: 100vh;
   min-height: 100svh;
-  background: #f3f5f7;
+  background-color: #f3f5f7;
+  background-image: url("assets/reference/mmbg.png");
+  background-position: center;
+  background-size: cover;
 }
 
 .menu-app {
@@ -565,6 +568,9 @@ h1 {
 }
 
 .menu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 3.25rem;
   padding: 0.75rem 1.25rem;
   border: 2px solid #536171;
@@ -577,6 +583,10 @@ h1 {
   font-weight: 700;
   text-align: center;
   touch-action: manipulation;
+}
+
+.menu-options a.menu-button {
+  text-decoration: none;
 }
 
 .menu-button:hover {
@@ -629,13 +639,18 @@ h1 {
   position: relative;
   min-height: 100vh;
   min-height: 100svh;
-  background: #f3f5f7;
+  background-color: #f3f5f7;
+  background-image: url("assets/reference/apbg.png");
+  background-position: center;
+  background-size: cover;
 }
 
 .achievements-app {
   width: min(100% - 2rem, 696px);
   margin: 0 auto;
-  padding: 5.75rem 0 2.5rem;
+  padding: 5.75rem 1.25rem 2.5rem;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 94%);
 }
 
 .achievements-header {
@@ -676,9 +691,104 @@ h1 {
   filter: grayscale(1);
 }
 
+/* Rulebook */
+.rulebook-page {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 5.75rem 0 2.5rem;
+  background-color: #f3f5f7;
+  background-image: url("assets/reference/apbg.png");
+  background-position: center;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+.rulebook-app {
+  width: min(100% - 2rem, 900px);
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem);
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 96%);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.rulebook-app h1 {
+  margin-bottom: 1.5rem;
+}
+
+.rulebook-app h2 {
+  margin-top: 2rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid #c8d0d8;
+}
+
+.rulebook-app h3 {
+  margin-top: 1.4rem;
+}
+
+.rulebook-app li + li {
+  margin-top: 0.25rem;
+}
+
+.rulebook-app table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+}
+
+.rulebook-app th,
+.rulebook-app td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #aeb8c2;
+  text-align: left;
+}
+
+.rulebook-app th {
+  background: #edf1f4;
+}
+
+.rulebook-back {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.achievements-page .menu-button,
+.rulebook-page .menu-button {
+  color: #17212b;
+}
+
+.rulebook-page a:focus-visible,
+.achievements-page a:focus-visible {
+  outline: 3px solid #174ea6;
+  outline-offset: 3px;
+}
+
 @media (max-width: 480px) {
   .achievements-app {
     width: min(100% - 1.5rem, 696px);
     padding-top: 5.25rem;
+  }
+
+  .rulebook-page {
+    padding-top: 5.25rem;
+  }
+
+  .rulebook-app {
+    width: min(100% - 1.5rem, 900px);
+    padding: 1.25rem 1rem;
+  }
+
+  .rulebook-app table {
+    font-size: 0.9rem;
+  }
+
+  .rulebook-app th,
+  .rulebook-app td {
+    padding: 0.4rem;
   }
 }
