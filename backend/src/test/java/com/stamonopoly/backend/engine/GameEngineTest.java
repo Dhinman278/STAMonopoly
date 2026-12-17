@@ -2,12 +2,14 @@ package com.stamonopoly.backend.engine;
 
 import com.stamonopoly.backend.domain.BoardPosition;
 import com.stamonopoly.backend.domain.DiceRoll;
+import com.stamonopoly.backend.domain.FinancialTransaction;
 import com.stamonopoly.backend.domain.GamePiece;
 import com.stamonopoly.backend.domain.GameState;
 import com.stamonopoly.backend.domain.PieceInventory;
 import com.stamonopoly.backend.domain.Player;
 import com.stamonopoly.backend.domain.PlayerSetup;
 import com.stamonopoly.backend.domain.TurnOrderGroup;
+import com.stamonopoly.backend.domain.TransactionParty;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -255,6 +257,12 @@ class GameEngineTest {
         assertEquals(BoardPosition.GO, landingOnGo.finalPosition());
         assertTrue(landingOnGo.goSalaryAwarded());
         assertEquals(1_700, landingOnGo.gameState().players().get(0).balance());
+        assertEquals(List.of(new FinancialTransaction(
+                        TransactionParty.bank(),
+                        TransactionParty.player(1),
+                        200,
+                        FinancialTransaction.Reason.GO_SALARY)),
+                landingOnGo.transactions());
         MovementResult moveAfterGo = engine.movePlayer(1, 2);
         assertFalse(moveAfterGo.goSalaryAwarded());
         assertEquals(1_700, moveAfterGo.gameState().players().get(0).balance());
@@ -268,6 +276,12 @@ class GameEngineTest {
         assertEquals(new BoardPosition(1), passingGo.finalPosition());
         assertTrue(passingGo.goSalaryAwarded());
         assertEquals(1_700, passingGo.gameState().players().get(1).balance());
+        assertEquals(List.of(new FinancialTransaction(
+                        TransactionParty.bank(),
+                        TransactionParty.player(2),
+                        200,
+                        FinancialTransaction.Reason.GO_SALARY)),
+                passingGo.transactions());
     }
 
     @Test
@@ -322,5 +336,16 @@ class GameEngineTest {
                 1_500,
                 BoardPosition.GO,
                 true));
+    }
+
+    @Test
+    void directMovementIsRejectedOnceTurnOrderRollsBeginWithoutChangingState() {
+        GameEngine engine = new GameEngine(new SequenceDieSource(6, 6, 1, 1));
+        engine.createInitialState(setup(2));
+        engine.rollForTurnOrder(1);
+        GameState before = engine.rollForTurnOrder(2);
+
+        assertThrows(IllegalStateException.class, () -> engine.movePlayer(2, 2));
+        assertEquals(before, engine.currentState());
     }
 }

@@ -1,0 +1,38 @@
+{
+  "schema": "stamonopoly.cards.v1",
+  "sourceOfTruth": "Docs/RULEBOOK.md §10 (card effects defined in assets/manifest/cards.json - file did not exist prior to this manifest)",
+  "drawProcedure": "Draw top card from appropriate deck; execute instructions; resolve movement/financial transactions; place card at bottom of deck unless retained (RULEBOOK.md §5.5:213-219)",
+  "decks": {
+    "chance": {
+      "spaceIds": [ "south-07", "north-02", "east-06" ],
+      "spaceLabel": "RENO",
+      "cardCount": null,
+      "notes": "16 RENO image files exist in assets/raw/ (reno1.png through reno16.png) but card text and effects are unverified; no source defines card contents.",
+      "cards": []
+    },
+    "communityChest": {
+      "spaceIds": [ "south-02", "west-03", "east-03" ],
+      "spaceLabel": "BUSTAMANTE",
+      "cardCount": null,
+      "notes": "16 BUSTAMANTE image files exist in assets/raw/ (bustamante1.png through bustamante16.png) but card text and effects are unverified; no source defines card contents.",
+      "cards": []
+    }
+  },
+  "knownEffectCategories": [
+    "receiving money",
+    "paying money",
+    "moving to another board space",
+    "moving directly to Pygame",
+    "collecting money from other players",
+    "paying money to other players",
+    "receiving a Get Out of Pygame Free card"
+  ],
+  "retainedCards": {
+    "getOutOfPygameFree": "May be retained until used; returned to bottom of original deck when used; may be traded (RULEBOOK.md §10.3)"
+  },
+  "unresolved": {
+    "chanceCards": "Every Chance card's ID, text, effect type, parameters, and retainable status are missing. No card manifest existed prior to this file.",
+    "communityChestCards": "Every Community Chest card's ID, text, effect type, parameters, and retainable status are missing. No card manifest existed prior to this file.",
+    "cardArtworkMapping": "No code maps card artwork to RENO or BUSTAMANTE spaces. Image files exist but their printed text could not be extracted."
+  }
+}
