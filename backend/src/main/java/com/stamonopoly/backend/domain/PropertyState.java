@@ -9,6 +9,9 @@ public record PropertyState(
         int servers,
         boolean mortgaged) {
 
+    /** The Bank owns properties with this ID; player IDs are positive. */
+    public static final int BANK_OWNER = 0;
+
     public PropertyState {
         Objects.requireNonNull(spaceId, "spaceId must not be null");
         if (computers < 0 || computers > 4) {
@@ -17,11 +20,11 @@ public record PropertyState(
         if (servers < 0 || servers > 1) {
             throw new IllegalArgumentException("Server count must be 0 or 1.");
         }
-        if (servers == 1 && computers < 4) {
-            throw new IllegalArgumentException("A server requires four computers.");
+        if (servers == 1 && computers != 0) {
+            throw new IllegalArgumentException("A server replaces four computers and cannot coexist with them.");
         }
-        if (ownerId != null && ownerId < 1) {
-            throw new IllegalArgumentException("Owner ID must be positive.");
+        if (ownerId != null && ownerId < BANK_OWNER) {
+            throw new IllegalArgumentException("Owner ID must be zero (Bank) or positive.");
         }
         if (mortgaged && (computers > 0 || servers > 0)) {
             throw new IllegalArgumentException("A mortgaged property cannot have buildings.");
@@ -41,11 +44,11 @@ public record PropertyState(
     }
 
     public PropertyState withServer() {
-        return new PropertyState(spaceId, ownerId, computers, 1, mortgaged);
+        return new PropertyState(spaceId, ownerId, 0, 1, mortgaged);
     }
 
     public PropertyState withoutServer() {
-        return new PropertyState(spaceId, ownerId, computers, 0, mortgaged);
+        return new PropertyState(spaceId, ownerId, 4, 0, mortgaged);
     }
 
     public PropertyState withMortgaged(boolean mortgaged) {
@@ -54,6 +57,10 @@ public record PropertyState(
 
     public boolean isOwned() {
         return ownerId != null;
+    }
+
+    public boolean isBankOwned() {
+        return ownerId != null && ownerId == BANK_OWNER;
     }
 
     public boolean isMortgaged() {

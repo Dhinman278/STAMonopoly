@@ -25,12 +25,15 @@ public record FinancialTransaction(
         PROPERTY_PURCHASE,
         RENT,
         BUILDING_PURCHASE,
+        COMPUTER_SOLD,
+        SERVER_SOLD,
         MORTGAGE,
         UNMORTGAGE,
         TAX,
         CARD_PAYMENT,
         CARD_RECEIPT,
         PLAYER_PAYMENT,
-        PROPERTY_TRANSFER
+        PROPERTY_TRANSFER,
+        BANKRUPTCY
     }
 }

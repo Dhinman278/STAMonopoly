@@ -1,7 +1,9 @@
 package com.stamonopoly.backend.domain;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -14,7 +16,8 @@ public record GameState(
         CardDeck communityChestDeck,
         int bankBalance,
         Set<Integer> eliminatedPlayerIds,
-        Set<Integer> retainedGetOutOfPygameCards) {
+        Map<Integer, Set<HeldGoOutOfPygameCard>> heldGoOutOfPygameCards,
+        PendingTrade pendingTrade) {
 
     public GameState(List<Player> players, TurnOrder turnOrder) {
         this(
@@ -22,11 +25,12 @@ public record GameState(
                 turnOrder,
                 GameProgress.initial(players, turnOrder),
                 PropertyRegistry.standard(),
-                CardDeck.chanceDeck(),
-                CardDeck.communityChestDeck(),
+                CardDeck.chanceDeck().shuffled(),
+                CardDeck.communityChestDeck().shuffled(),
                 0,
                 Set.of(),
-                Set.of());
+                Map.of(),
+                null);
     }
 
     public GameState(List<Player> players, TurnOrder turnOrder, GameProgress progress) {
@@ -35,11 +39,35 @@ public record GameState(
                 turnOrder,
                 progress,
                 PropertyRegistry.standard(),
-                CardDeck.chanceDeck(),
-                CardDeck.communityChestDeck(),
+                CardDeck.chanceDeck().shuffled(),
+                CardDeck.communityChestDeck().shuffled(),
                 0,
                 Set.of(),
-                Set.of());
+                Map.of(),
+                null);
+    }
+
+    public GameState(
+            List<Player> players,
+            TurnOrder turnOrder,
+            GameProgress progress,
+            PropertyRegistry propertyRegistry,
+            CardDeck chanceDeck,
+            CardDeck communityChestDeck,
+            int bankBalance,
+            Set<Integer> eliminatedPlayerIds,
+            Map<Integer, Set<HeldGoOutOfPygameCard>> heldGoOutOfPygameCards) {
+        this(
+                players,
+                turnOrder,
+                progress,
+                propertyRegistry,
+                chanceDeck,
+                communityChestDeck,
+                bankBalance,
+                eliminatedPlayerIds,
+                heldGoOutOfPygameCards,
+                null);
     }
 
     public GameState {
@@ -50,11 +78,19 @@ public record GameState(
         Objects.requireNonNull(chanceDeck, "chanceDeck must not be null");
         Objects.requireNonNull(communityChestDeck, "communityChestDeck must not be null");
         Objects.requireNonNull(eliminatedPlayerIds, "eliminatedPlayerIds must not be null");
-        Objects.requireNonNull(retainedGetOutOfPygameCards,
-                "retainedGetOutOfPygameCards must not be null");
+        Objects.requireNonNull(heldGoOutOfPygameCards,
+                "heldGoOutOfPygameCards must not be null");
 
         eliminatedPlayerIds = Set.copyOf(eliminatedPlayerIds);
-        retainedGetOutOfPygameCards = Set.copyOf(retainedGetOutOfPygameCards);
+        Map<Integer, Set<HeldGoOutOfPygameCard>> copiedHeld = new HashMap<>();
+        heldGoOutOfPygameCards.forEach((playerId, cards) -> {
+            if (playerId < 1) {
+                throw new IllegalArgumentException("Held-card player IDs must be positive.");
+            }
+            Set<HeldGoOutOfPygameCard> copiedCards = Set.copyOf(cards);
+            copiedHeld.put(playerId, copiedCards);
+        });
+        heldGoOutOfPygameCards = Map.copyOf(copiedHeld);
 
         Set<Integer> playerIds = new HashSet<>();
         Set<GamePiece> selectedPieces = new HashSet<>();
@@ -85,11 +121,51 @@ public record GameState(
         if (eliminatedPlayerIds.stream().anyMatch(id -> !playerIds.contains(id))) {
             throw new IllegalArgumentException("Eliminated player IDs must belong to players in this game.");
         }
-        if (retainedGetOutOfPygameCards.stream().anyMatch(id -> id == null || id < 1)) {
-            throw new IllegalArgumentException("Retained card player IDs must be positive.");
-        }
-        if (retainedGetOutOfPygameCards.stream().anyMatch(id -> !playerIds.contains(id))) {
-            throw new IllegalArgumentException("Retained card player IDs must belong to players in this game.");
+        Set<String> heldCardKeys = new HashSet<>();
+        heldGoOutOfPygameCards.forEach((playerId, cards) -> {
+            if (!playerIds.contains(playerId)) {
+                throw new IllegalArgumentException("Held-card player IDs must belong to players in this game.");
+            }
+            for (HeldGoOutOfPygameCard held : cards) {
+                if (!held.card().retainable()) {
+                    throw new IllegalArgumentException("Only retainable cards can be held.");
+                }
+                if (!heldCardKeys.add(held.card().id() + ":" + held.deck())) {
+                    throw new IllegalArgumentException("A Get Out of Pygame Free card cannot be held twice.");
+                }
+            }
+        });
+
+        if (pendingTrade != null) {
+            if (!playerIds.contains(pendingTrade.proposerId())
+                    || !playerIds.contains(pendingTrade.receiverId())) {
+                throw new IllegalArgumentException("A pending trade must involve players in this game.");
+            }
+            if (eliminatedPlayerIds.contains(pendingTrade.proposerId())
+                    || eliminatedPlayerIds.contains(pendingTrade.receiverId())) {
+                throw new IllegalArgumentException("A pending trade cannot involve an eliminated player.");
+            }
+            for (String spaceId : pendingTrade.propertySpaceIds()) {
+                PropertyState state = propertyRegistry.stateFor(spaceId);
+                if (state.ownerId() != pendingTrade.proposerId()) {
+                    throw new IllegalArgumentException("A pending trade property must be owned by the proposer.");
+                }
+                if (state.computers() > 0 || state.servers() > 0) {
+                    throw new IllegalArgumentException("A pending trade property cannot have buildings.");
+                }
+            }
+            if (pendingTrade.proposerCard() != null
+                    && !heldGoOutOfPygameCards
+                    .getOrDefault(pendingTrade.proposerId(), Set.of())
+                    .contains(pendingTrade.proposerCard())) {
+                throw new IllegalArgumentException("The proposer does not hold the offered card.");
+            }
+            if (pendingTrade.receiverCard() != null
+                    && !heldGoOutOfPygameCards
+                    .getOrDefault(pendingTrade.receiverId(), Set.of())
+                    .contains(pendingTrade.receiverCard())) {
+                throw new IllegalArgumentException("The receiver does not hold the offered card.");
+            }
         }
     }
 }

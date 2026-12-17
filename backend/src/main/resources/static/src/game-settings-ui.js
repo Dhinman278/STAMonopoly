@@ -214,7 +214,44 @@
 
   addPlayerButton.addEventListener("click", addPlayer);
 
-  startButton.addEventListener("click", function () {
+  function setStatusMessage(message, continueLink) {
+    status.textContent = message;
+    if (continueLink) {
+      const link = document.createElement("a");
+      link.href = continueLink.href;
+      link.textContent = continueLink.label;
+      link.className = "status-link";
+      status.appendChild(document.createTextNode(" "));
+      status.appendChild(link);
+    }
+  }
+
+  async function createGame() {
+    const response = await fetch("api/game", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        players: players.map(function (player) {
+          return { name: player.name.trim(), pieceId: player.piece };
+        })
+      })
+    });
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (error) {
+      payload = null;
+    }
+    if (!response.ok) {
+      const message = payload && payload.message
+        ? payload.message
+        : "Unable to start the game. Check that the application is running.";
+      throw new Error(message);
+    }
+    return payload;
+  }
+
+  startButton.addEventListener("click", async function () {
     players.forEach(function (player) {
       player.touched = true;
     });
@@ -237,7 +274,20 @@
       }
       return;
     }
-    window.location.href = "board.html";
+
+    startButton.disabled = true;
+    setStatusMessage("Starting game…");
+    try {
+      await createGame();
+      window.location.href = "index.html";
+    } catch (error) {
+      startButton.disabled = false;
+      if (error.message && error.message.indexOf("already been created") !== -1) {
+        setStatusMessage(error.message, { href: "index.html", label: "Continue game" });
+      } else {
+        setStatusMessage(error.message);
+      }
+    }
   });
 
   backButton.addEventListener("click", function () {
@@ -249,7 +299,7 @@
   });
 
   discardSettingsButton.addEventListener("click", function () {
-    window.location.href = "index.html";
+    window.location.href = "menu.html";
   });
 
   players.push(
@@ -257,4 +307,26 @@
     { name: "Player 2", piece: "", touched: false }
   );
   renderProfiles();
+
+  fetch("api/game")
+    .then(function (response) {
+      if (response.ok) {
+        return response.json();
+      }
+      if (response.status === 404) {
+        return null;
+      }
+      throw new Error("Unable to check for an existing game.");
+    })
+    .then(function (game) {
+      if (game) {
+        setStatusMessage(
+          "A game is already in progress. Finish it or reset it before starting a new one.",
+          { href: "index.html", label: "Continue game" }
+        );
+      }
+    })
+    .catch(function () {
+      // Keep the setup form usable if the backend is temporarily unavailable.
+    });
 })();

@@ -43,6 +43,10 @@ public final class GameSessionService {
         return requireEngine().currentState();
     }
 
+    public synchronized void reset() {
+        engine = null;
+    }
+
     public synchronized GameState rollForTurnOrder(int playerId) {
         return requireEngine().rollForTurnOrder(playerId);
     }
@@ -57,6 +61,14 @@ public final class GameSessionService {
 
     public synchronized TurnActionResult payPygameBail(int playerId) {
         return requireEngine().payPygameBail(playerId);
+    }
+
+    public synchronized TurnActionResult remainInPygame(int playerId) {
+        return requireEngine().remainInPygame(playerId);
+    }
+
+    public synchronized TurnActionResult useGetOutOfPygameFree(int playerId) {
+        return requireEngine().useGetOutOfPygameFree(playerId);
     }
 
     public synchronized TurnActionResult purchaseProperty(int playerId) {
@@ -75,12 +87,62 @@ public final class GameSessionService {
         return requireEngine().buyServer(playerId, spaceId);
     }
 
+    public synchronized TurnActionResult sellComputer(int playerId, String spaceId) {
+        return requireEngine().sellComputer(playerId, spaceId);
+    }
+
+    public synchronized TurnActionResult sellServer(int playerId, String spaceId) {
+        return requireEngine().sellServer(playerId, spaceId);
+    }
+
     public synchronized TurnActionResult mortgageProperty(int playerId, String spaceId) {
         return requireEngine().mortgageProperty(playerId, spaceId);
     }
 
     public synchronized TurnActionResult unmortgageProperty(int playerId, String spaceId) {
         return requireEngine().unmortgageProperty(playerId, spaceId);
+    }
+
+    public synchronized TurnActionResult placeAuctionBid(int playerId, String spaceId, int amount) {
+        return requireEngine().placeAuctionBid(playerId, spaceId, amount);
+    }
+
+    public synchronized TurnActionResult dropAuctionBid(int playerId, String spaceId) {
+        return requireEngine().dropAuctionBid(playerId, spaceId);
+    }
+
+    public synchronized TurnActionResult offerTrade(
+            int proposerId,
+            int receiverId,
+            List<String> propertySpaceIds,
+            int moneyProposerPays,
+            int moneyReceiverPays,
+            String proposerCardDeck,
+            String receiverCardDeck) {
+        return requireEngine().offerTrade(
+                proposerId,
+                receiverId,
+                propertySpaceIds,
+                moneyProposerPays,
+                moneyReceiverPays,
+                proposerCardDeck,
+                receiverCardDeck);
+    }
+
+    public synchronized TurnActionResult acceptTrade(String tradeId, int playerId) {
+        return requireEngine().acceptTrade(tradeId, playerId);
+    }
+
+    public synchronized TurnActionResult rejectTrade(String tradeId, int playerId) {
+        return requireEngine().rejectTrade(tradeId, playerId);
+    }
+
+    public synchronized TurnActionResult cancelTrade(String tradeId, int playerId) {
+        return requireEngine().cancelTrade(tradeId, playerId);
+    }
+
+    public synchronized TurnActionResult payFranklinTax(int playerId) {
+        return requireEngine().payFranklinTax(playerId);
     }
 
     public synchronized TurnActionResult paySynTax(int playerId, boolean payFlat) {

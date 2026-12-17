@@ -18,6 +18,7 @@ public record GameProgress(
         Map<Integer, Integer> pygameTurns,
         PendingLanding pendingLanding,
         PendingPygameBail pendingPygameBail,
+        PendingAuction pendingAuction,
         Set<Integer> skippedTurnPlayerIds) {
 
     public GameProgress {
@@ -47,12 +48,21 @@ public record GameProgress(
         if (pendingLanding != null && pendingPygameBail != null) {
             throw new IllegalArgumentException("A game cannot have two pending actions.");
         }
+        if (pendingLanding != null && pendingAuction != null) {
+            throw new IllegalArgumentException("A game cannot have two pending actions.");
+        }
+        if (pendingPygameBail != null && pendingAuction != null) {
+            throw new IllegalArgumentException("A game cannot have two pending actions.");
+        }
         Integer activeId = playerOrder.isEmpty() ? null : playerOrder.get(activePlayerIndex);
         if (pendingLanding != null && !Objects.equals(activeId, pendingLanding.playerId())) {
             throw new IllegalArgumentException("Pending landing must belong to the active player.");
         }
         if (pendingPygameBail != null && !Objects.equals(activeId, pendingPygameBail.playerId())) {
             throw new IllegalArgumentException("Pending bail must belong to the active player.");
+        }
+        if (pendingAuction != null && !Objects.equals(activeId, pendingAuction.landerPlayerId())) {
+            throw new IllegalArgumentException("Pending auction must belong to the active player.");
         }
         if (skippedTurnPlayerIds.stream().anyMatch(id -> id == null || id < 1)) {
             throw new IllegalArgumentException("Skipped turn player IDs must be positive.");
@@ -66,9 +76,9 @@ public record GameProgress(
             List<Integer> order = turnOrder.groups().stream()
                     .flatMap(group -> group.rolls().keySet().stream())
                     .toList();
-            return new GameProgress(order, 0, 1, 0, pygameTurns, null, null, Set.of());
+            return new GameProgress(order, 0, 1, 0, pygameTurns, null, null, null, Set.of());
         }
-        return new GameProgress(List.of(), -1, 0, 0, pygameTurns, null, null, Set.of());
+        return new GameProgress(List.of(), -1, 0, 0, pygameTurns, null, null, null, Set.of());
     }
 
     public Integer activePlayerId() {

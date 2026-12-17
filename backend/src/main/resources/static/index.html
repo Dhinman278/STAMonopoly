@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Play STAMonopoly in the integrated browser game.">
+    <title>STAMonopoly — Game</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="src/board-data.js" defer></script>
+    <script src="src/game-ui.js" defer></script>
+  </head>
+  <body class="game-page">
+    <div class="game-bar">
+      <a class="menu-button game-menu-link" href="menu.html">Main Menu</a>
+      <p class="game-bar-title">STAMonopoly</p>
+      <p id="connection-status" class="connection-status" role="status" aria-live="polite">Connecting…</p>
+    </div>
+
+    <main class="app">
+      <header class="page-header">
+        <p class="eyebrow">Live hot-seat game</p>
+        <h1>STAMonopoly Board</h1>
+        <p id="game-status" class="intro" aria-live="polite">Loading game…</p>
+      </header>
+
+      <div class="game-layout">
+        <section class="board-section" aria-labelledby="board-heading">
+          <h2 id="board-heading">Board</h2>
+          <p class="scroll-hint">Choose a space to inspect it. Player positions are shown on the board.</p>
+          <div class="board-scroll" tabindex="0" role="region" aria-label="STAMonopoly board">
+            <div class="board-stage" id="board-stage">
+              <img class="board-image" id="board-image" src="assets/raw/Monopoly Board.png"
+                alt="STAMonopoly board artwork">
+              <div id="board-overlay"></div>
+              <div id="board-tokens"></div>
+            </div>
+          </div>
+          <p id="board-error" class="board-artwork-alert" hidden>
+            Board data could not be loaded. The game is still available, but positions cannot be mapped.
+          </p>
+        </section>
+
+        <aside class="details-section" aria-labelledby="details-heading">
+          <h2 id="details-heading">Game controls</h2>
+          <div id="players-panel" class="players-panel" aria-live="polite"></div>
+          <div id="action-panel" class="action-panel"></div>
+          <div id="space-details" class="details-card" hidden></div>
+          <div id="message" class="message" role="status" aria-live="polite" hidden></div>
+          <div id="card-image-viewer" class="card-image-viewer" hidden>
+            <div class="card-image-viewer-content" role="dialog" aria-modal="true"
+              aria-labelledby="card-viewer-title">
+              <div class="card-image-viewer-header">
+                <h2 id="card-viewer-title">Card</h2>
+                <button class="card-image-viewer-close" id="card-viewer-close" type="button">Close</button>
+              </div>
+              <img id="card-image-viewer-image" alt="Card artwork">
+              <p id="card-viewer-caption" class="card-image-viewer-hint" hidden></p>
+              <p id="card-image-viewer-fallback" class="card-image-viewer-fallback" hidden></p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <section class="management-section" aria-labelledby="management-heading">
+        <div class="management-heading">
+          <div>
+            <h2 id="management-heading">Properties &amp; management</h2>
+            <p id="management-note" class="management-note">
+              Manage the active player's properties while it is their turn.
+              Trade from a player's expanded profile.
+            </p>
+          <button class="menu-button" id="new-game-button" type="button" hidden>New Game</button>
+        </div>
+        <div id="properties-panel" class="properties-panel"></div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -11,8 +11,8 @@ public final class CardDeck {
     private final boolean retainableCards;
 
     private CardDeck(List<Card> cards, List<Card> discardPile, boolean retainableCards) {
-        this.cards = List.copyOf(cards);
-        this.discardPile = List.copyOf(discardPile);
+        this.cards = new ArrayList<>(cards);
+        this.discardPile = new ArrayList<>(discardPile);
         this.retainableCards = retainableCards;
     }
 
@@ -111,6 +111,29 @@ public final class CardDeck {
         List<Card> updatedDiscard = new ArrayList<>(discardPile);
         updatedDiscard.add(0, card);
         return new CardDeck(cards, updatedDiscard, retainableCards);
+    }
+
+    /**
+     * Moves a drawn card into the separate, hidden discard pile.
+     */
+    public CardDeck discard(Card card) {
+        Objects.requireNonNull(card, "card must not be null");
+        List<Card> updatedDiscard = new ArrayList<>(discardPile);
+        updatedDiscard.add(card);
+        return new CardDeck(cards, updatedDiscard, retainableCards);
+    }
+
+    /**
+     * Returns a new deck with the draw pile shuffled and the discard pile empty.
+     */
+    public CardDeck shuffled() {
+        List<Card> shuffledCards = new ArrayList<>(cards);
+        Collections.shuffle(shuffledCards);
+        return new CardDeck(shuffledCards, List.of(), retainableCards);
+    }
+
+    public List<Card> discardPile() {
+        return List.copyOf(discardPile);
     }
 
     public boolean isRetainable(Card card) {

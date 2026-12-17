@@ -126,6 +126,10 @@ public final class PropertyRegistry {
         return state;
     }
 
+    public List<PropertyData> data() {
+        return List.copyOf(dataById.values());
+    }
+
     public boolean isPurchasable(String spaceId) {
         PropertyData data = dataById.get(spaceId);
         return data != null && (data.isSprint() || data.isUtility() || data.colorGroup() != null);

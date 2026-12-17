@@ -60,8 +60,8 @@ class AdditionalGameplayTest {
 
     @Test
     void reRollTiedTurnOrderBreaksTie() {
-        // Player 1 rolls (6,6)=12, Player 2 rolls (6,6)=12 → tied
-        // Re-roll: Player 1 gets (4,5)=9, Player 2 gets (3,2)=5 → resolved
+        // Player 1 rolls (6,6)=12, Player 2 rolls (6,6)=12 â†’ tied
+        // Re-roll: Player 1 gets (4,5)=9, Player 2 gets (3,2)=5 â†’ resolved
         GameEngine engine = startedEngine(new int[]{6, 6, 6, 6, 4, 5, 3, 2});
 
         engine.rollForTurnOrder(1);
@@ -89,7 +89,7 @@ class AdditionalGameplayTest {
         GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 2, 2});
         resolveTurnOrder(engine, new int[]{6, 6, 1, 1});
 
-        // P1 rolls (2,2)=4 → pos 4 (SYN-TAX)
+        // P1 rolls (2,2)=4 â†’ pos 4 (SYN-TAX)
         TurnActionResult roll = engine.rollForTurn(1);
         assertEquals("PENDING_LANDING", roll.outcome());
 
@@ -120,19 +120,65 @@ class AdditionalGameplayTest {
         resolveTurnOrder(engine, new int[]{6, 6, 1, 1});
 
         engine.rollForTurn(1);
-        // Flat $200 with only $100 → should fail
+        // Flat $200 with only $100 â†’ should fail
         assertThrows(GameActionException.class, () -> engine.paySynTax(1, true));
     }
 
+    private void moveTo(GameEngine engine, int playerId, int target) {
+        int position = engine.currentState().players().get(playerId - 1).position().index();
+        while (position != target) {
+            int distance = Math.min(12, target - position);
+            if (distance < 2) {
+                distance = target - position > 0 ? 12 : target - position;
+            }
+            engine.movePlayer(playerId, distance);
+            position = engine.currentState().players().get(playerId - 1).position().index();
+        }
+    }
+
     @Test
-    void buyComputerWithDoublesKeepsTurn() {
-        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 3, 3});
+    void franklinTaxCreatesPendingWhenUnaffordable() {
+        GameEngine engine = startedEngineWithBalance(new int[]{6, 6, 1, 1, 4, 5}, 50);
+        moveTo(engine, 1, 29);
         resolveTurnOrder(engine, new int[]{6, 6, 1, 1});
 
-        engine.rollForTurn(1); // (3,3)=6 → doubles → pos 6
-        engine.purchaseProperty(1); // turn still active (doubles)
-        TurnActionResult computer = engine.buyComputer(1, "south-06");
+        TurnActionResult roll = engine.rollForTurn(1); // 29 + 9 = 38 (east-08)
+        assertEquals("PENDING_LANDING", roll.outcome());
+        assertNotNull(roll.gameState().progress().pendingLanding());
+        assertEquals("east-08", roll.gameState().progress().pendingLanding().space().id());
+        assertThrows(GameActionException.class, () -> engine.payFranklinTax(1));
+    }
+
+    @Test
+    void franklinTaxCanBePaidWhenAffordable() {
+        GameEngine engine = startedEngineWithBalance(new int[]{6, 6, 1, 1, 4, 5}, 1500);
+        moveTo(engine, 1, 29);
+        resolveTurnOrder(engine, new int[]{6, 6, 1, 1});
+
+        TurnActionResult roll = engine.rollForTurn(1);
+        assertEquals("SPACE_RESOLVED", roll.outcome());
+        assertNull(roll.gameState().progress().pendingLanding());
+        assertEquals(1425, roll.gameState().players().get(0).balance());
+        assertEquals(75, roll.gameState().bankBalance());
+    }
+@Test
+    void buyComputerWithDoublesKeepsTurn() {
+        // Build the complete PURPLE_1 group (south-01, south-03) from position 39,
+        // then build a computer with a doubles roll keeping the turn active.
+        GameEngine engine = startedEngineWithBalance(
+                new int[]{6, 6, 1, 1, 1, 1, 1, 1}, 1500);
+        moveTo(engine, 1, 39);
+        resolveTurnOrder(engine, new int[]{6, 6, 1, 1});
+
+        engine.rollForTurn(1); // 1+1 from 39 -> south-01 (doubles)
+        engine.purchaseProperty(1);
+        engine.rollForTurn(1); // 1+1 from south-01 -> south-03 (doubles)
+        engine.purchaseProperty(1);
+
+        TurnActionResult computer = engine.buyComputer(1, "south-01");
         assertEquals("COMPUTER_PURCHASED", computer.outcome());
+        assertEquals(1, computer.gameState().propertyRegistry().computerCount("south-01"));
+        assertEquals(0, computer.gameState().propertyRegistry().computerCount("south-03"));
         assertFalse(computer.turnEnded());
     }
 

@@ -181,14 +181,26 @@ class TurnProgressionTest {
         GameEngine engine = startedEngine(
                 new int[]{6, 6, 1, 1, 1, 2, 1, 2, 2, 3, 2, 3, 1, 2},
                 moves(12, 12, 6),
-                moves(12, 12, 6));
+                moves());
 
         engine.rollForTurn(1);
         assertEquals(1, engine.currentState().progress().pygameTurnsFor(1));
+        assertNotNull(engine.currentState().progress().pendingPygameBail());
+        assertFalse(engine.currentState().progress().pendingPygameBail().mandatory());
+        assertEquals("PYGAME_REMAINED", engine.remainInPygame(1).outcome());
+        assertNull(engine.currentState().progress().pendingPygameBail());
+        assertEquals(2, engine.currentState().progress().activePlayerId());
         engine.rollForTurn(2);
+        engine.declinePropertyPurchase(2);
+        resolveIntermediateAuction(engine);
         engine.rollForTurn(1);
         assertEquals(2, engine.currentState().progress().pygameTurnsFor(1));
+        assertNotNull(engine.currentState().progress().pendingPygameBail());
+        assertFalse(engine.currentState().progress().pendingPygameBail().mandatory());
+        assertEquals("PYGAME_REMAINED", engine.remainInPygame(1).outcome());
         engine.rollForTurn(2);
+        engine.declinePropertyPurchase(2);
+        resolveIntermediateAuction(engine);
         TurnActionResult thirdAttempt = engine.rollForTurn(1);
 
         assertEquals("PENDING_LANDING", thirdAttempt.outcome());
@@ -225,35 +237,42 @@ class TurnProgressionTest {
         assertThrows(GameActionException.class, () -> engine.payPygameBail(2));
     }
 
+    private void resolveIntermediateAuction(GameEngine engine) {
+        String spaceId = engine.currentState().progress().pendingAuction().spaceId();
+        engine.placeAuctionBid(2, spaceId, 1);
+        engine.dropAuctionBid(1, spaceId);
+    }
+
     @Test
-    void insufficientThirdAttemptBailPreservesPendingRollAndBalanceAtomically() {
+    void insufficientThirdAttemptBailBankruptsWhenNoRaiseableAssets() {
         int[] values = {6, 6, 1, 1, 1, 2, 1, 2, 2, 3, 2, 3, 1, 2};
         AtomicInteger index = new AtomicInteger();
-        GameEngine engine = new GameEngine(() -> values[index.getAndIncrement()], 0);
+        GameEngine engine = new GameEngine(() -> values[index.getAndIncrement()], 2);
         engine.createInitialState(SETUP);
         engine.movePlayer(1, 12);
         engine.movePlayer(1, 12);
         engine.movePlayer(1, 6);
         engine.movePlayer(2, 12);
         engine.movePlayer(2, 12);
-        engine.movePlayer(2, 6);
         engine.rollForTurnOrder(1);
         engine.rollForTurnOrder(2);
-        assertEquals(0, player(engine.currentState(), 1).balance());
+        assertEquals(2, player(engine.currentState(), 1).balance());
 
         engine.rollForTurn(1);
+        engine.remainInPygame(1);
         engine.rollForTurn(2);
+        resolveIntermediateAuction(engine);
         engine.rollForTurn(1);
+        engine.remainInPygame(1);
         engine.rollForTurn(2);
+        resolveIntermediateAuction(engine);
         TurnActionResult thirdAttempt = engine.rollForTurn(1);
 
-        assertEquals("PYGAME_BAIL_REQUIRED", thirdAttempt.outcome());
-        assertNotNull(thirdAttempt.gameState().progress().pendingPygameBail());
+        assertEquals("BANKRUPTCY", thirdAttempt.outcome());
+        assertTrue(thirdAttempt.gameState().eliminatedPlayerIds().contains(1));
         assertEquals(0, player(thirdAttempt.gameState(), 1).balance());
-        GameState beforePayment = engine.currentState();
-        GameActionException failure = assertThrows(GameActionException.class, () -> engine.payPygameBail(1));
-        assertEquals("INSUFFICIENT_FUNDS", failure.code());
-        assertEquals(beforePayment, engine.currentState());
+        assertEquals(2, thirdAttempt.gameState().progress().activePlayerId());
+        assertTrue(thirdAttempt.turnEnded());
     }
 
 }

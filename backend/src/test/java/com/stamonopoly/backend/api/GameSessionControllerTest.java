@@ -1,7 +1,10 @@
 package com.stamonopoly.backend.api;
 
+import com.stamonopoly.backend.domain.Card;
+import com.stamonopoly.backend.domain.CardDeck;
 import com.stamonopoly.backend.domain.GamePiece;
 import com.stamonopoly.backend.domain.GameState;
+import com.stamonopoly.backend.domain.HeldGoOutOfPygameCard;
 import com.stamonopoly.backend.domain.PlayerSetup;
 import com.stamonopoly.backend.engine.GameEngine;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -214,6 +219,41 @@ class GameSessionControllerTest {
                 .andExpect(jsonPath("$.turnOrderGroups[0].tied").value(true))
                 .andExpect(jsonPath("$.blocker").value(
                         "The Rulebook does not define how tied initial rolls are resolved."));
+    }
+
+    @Test
+    void exposesHeldGetOutOfPygameCardsInPlayerResponse() throws Exception {
+        GameEngine engine = new GameEngine(() -> 2);
+        engine.createInitialState(List.of(
+                new PlayerSetup("Ada", new GamePiece("mouse")),
+                new PlayerSetup("Linus", new GamePiece("keyboard"))));
+        engine.rollForTurnOrder(1);
+        engine.rollForTurnOrder(2);
+
+        Card goToPygame = CardDeck.chanceDeck().cards().stream()
+                .filter(Card::retainable)
+                .findFirst()
+                .orElseThrow();
+        HeldGoOutOfPygameCard held = new HeldGoOutOfPygameCard(goToPygame, HeldGoOutOfPygameCard.RENO);
+        GameState base = engine.currentState();
+        GameState state = new GameState(
+                base.players(),
+                base.turnOrder(),
+                base.progress(),
+                base.propertyRegistry(),
+                base.chanceDeck(),
+                base.communityChestDeck(),
+                base.bankBalance(),
+                base.eliminatedPlayerIds(),
+                Map.of(1, Set.of(held)));
+        when(sessions.currentState()).thenReturn(state);
+
+        mockMvc.perform(get("/api/game"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.players[0].heldCards").isArray())
+                .andExpect(jsonPath("$.players[0].heldCards[0].deck").value("RENO"))
+                .andExpect(jsonPath("$.players[0].heldCards[0].text").value("Get out of Pygame free."))
+                .andExpect(jsonPath("$.players[1].heldCards").isEmpty());
     }
 
     @Test

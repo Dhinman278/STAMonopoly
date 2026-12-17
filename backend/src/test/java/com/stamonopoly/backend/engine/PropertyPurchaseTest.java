@@ -2,9 +2,13 @@ package com.stamonopoly.backend.engine;
 
 import com.stamonopoly.backend.domain.GamePiece;
 import com.stamonopoly.backend.domain.PlayerSetup;
+import com.stamonopoly.backend.domain.PropertyRegistry;
+import com.stamonopoly.backend.domain.PropertyState;
+import com.stamonopoly.backend.domain.FinancialTransaction;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
 
@@ -52,6 +56,81 @@ class PropertyPurchaseTest {
         return engine;
     }
 
+    private GameEngine engineWithPurpleGroup(int startingBalance, int[] values) {
+        AtomicInteger index = new AtomicInteger();
+        IntSupplier dieSource = () -> {
+            int current = index.getAndIncrement();
+            if (current >= values.length) {
+                throw new AssertionError("Unexpected random die request.");
+            }
+            return values[current];
+        };
+        GameEngine engine = new GameEngine(dieSource, startingBalance);
+        engine.createInitialState(SETUP);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 3); // setup: position 39, one step short of south-01
+        engine.rollForTurnOrder(1);
+        engine.rollForTurnOrder(2);
+        return engine;
+    }
+
+    private void buyPurpleGroup(GameEngine engine) {
+        engine.rollForTurn(1); // 1+1 from 39 -> south-01 (doubles)
+        engine.purchaseProperty(1);
+        engine.rollForTurn(1); // 1+1 from south-01 -> south-03 (doubles)
+        engine.purchaseProperty(1);
+    }
+
+    private GameEngine engineAtPosition39(int[] values) {
+        AtomicInteger index = new AtomicInteger();
+        IntSupplier dieSource = () -> {
+            int current = index.getAndIncrement();
+            if (current >= values.length) {
+                throw new AssertionError("Unexpected random die request.");
+            }
+            return values[current];
+        };
+        GameEngine engine = new GameEngine(dieSource, 1500);
+        engine.createInitialState(SETUP);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 12);
+        engine.movePlayer(1, 3); // position 39, one step short of south-01
+        engine.rollForTurnOrder(1);
+        engine.rollForTurnOrder(2);
+        return engine;
+    }
+
+    @Test
+    void drawingChanceDoesNotCorruptCommunityDeck() {
+        // Turn order consumes the first two die pairs; P1's roll is 3+5=8,
+        // landing on the Chance space at index 7 from position 39.
+        GameEngine engine = engineAtPosition39(new int[]{6, 5, 3, 2, 3, 5});
+        TurnActionResult roll = engine.rollForTurn(1);
+        assertEquals("PENDING_LANDING", roll.outcome());
+        assertEquals(7, roll.gameState().players().get(0).position().index());
+
+        TurnActionResult drawn = engine.drawChanceCard(1);
+        assertEquals(15, drawn.gameState().chanceDeck().size());
+        assertEquals(16, drawn.gameState().communityChestDeck().size());
+    }
+
+    @Test
+    void drawingCommunityChestDoesNotCorruptChanceDeck() {
+        // Turn order consumes the first two die pairs; P1's roll is 1+2=3,
+        // landing on the Community Chest space at index 2 from position 39.
+        GameEngine engine = engineAtPosition39(new int[]{6, 5, 3, 2, 1, 2});
+        TurnActionResult roll = engine.rollForTurn(1);
+        assertEquals("PENDING_LANDING", roll.outcome());
+        assertEquals(2, roll.gameState().players().get(0).position().index());
+
+        TurnActionResult drawn = engine.drawCommunityChestCard(1);
+        assertEquals(16, drawn.gameState().chanceDeck().size());
+        assertEquals(15, drawn.gameState().communityChestDeck().size());
+    }
+
     @Test
     void buyingUnownedPropertyDeductsPriceAndTransfersToBank() {
         // Turn order: player 1 rolls (6,6)=12, player 2 rolls (1,1)=2 → player 1 first
@@ -75,7 +154,7 @@ class PropertyPurchaseTest {
     }
 
     @Test
-    void decliningPropertyPurchaseLeavesStateUnchanged() {
+    void decliningPropertyPurchaseStartsAuction() {
         GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
 
         TurnActionResult roll = engine.rollForTurn(1);
@@ -83,13 +162,96 @@ class PropertyPurchaseTest {
         assertEquals(60, roll.gameState().progress().pendingLanding().purchasePrice());
 
         TurnActionResult decline = engine.declinePropertyPurchase(1);
-        assertEquals("PROPERTY_PURCHASE_DECLINED", decline.outcome());
+        assertEquals("AUCTION_STARTED", decline.outcome());
+        assertNotNull(decline.gameState().progress().pendingAuction());
+        assertEquals("DECLINE", decline.gameState().progress().pendingAuction().reason());
+        assertEquals(Set.of(1, 2), decline.gameState().progress().pendingAuction().requiredPlayerIds());
+        assertTrue(decline.gameState().progress().pendingAuction().actedPlayerIds().isEmpty());
+        assertEquals(1, decline.gameState().progress().pendingAuction().currentBid());
+        assertNull(decline.gameState().progress().pendingAuction().highestBidderId());
         assertEquals(1500, decline.gameState().players().get(0).balance());
         assertEquals(0, decline.gameState().bankBalance());
         assertNull(decline.gameState().propertyRegistry().ownerFor("south-03"));
-        assertNull(decline.gameState().progress().pendingLanding());
-        assertEquals(2, decline.gameState().progress().activePlayerId());
-        assertTrue(decline.turnEnded());
+        assertEquals(1, decline.gameState().progress().activePlayerId());
+        assertFalse(decline.turnEnded());
+    }
+
+    @Test
+    void auctionWinsForRaisedBidAndPaysFinalBid() {
+        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
+        engine.rollForTurn(1);
+        engine.declinePropertyPurchase(1);
+
+        assertEquals("AUCTION_BID", engine.placeAuctionBid(2, "south-03", 100).outcome());
+        assertEquals(100, engine.currentState().progress().pendingAuction().currentBid());
+        assertEquals(2, engine.currentState().progress().pendingAuction().highestBidderId());
+
+        TurnActionResult resolved = engine.placeAuctionBid(1, "south-03", 150);
+
+        assertEquals("AUCTION_RESOLVED", resolved.outcome());
+        assertEquals(1, resolved.gameState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(1350, resolved.gameState().players().get(0).balance());
+        assertEquals(150, resolved.gameState().bankBalance());
+        assertNull(resolved.gameState().progress().pendingAuction());
+        assertTrue(resolved.turnEnded());
+        assertEquals(2, resolved.gameState().progress().activePlayerId());
+    }
+
+    @Test
+    void auctionLastDropperWinsForOneDollar() {
+        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
+        engine.rollForTurn(1);
+        engine.declinePropertyPurchase(1);
+
+        assertEquals("AUCTION_DROPPED", engine.dropAuctionBid(1, "south-03").outcome());
+        TurnActionResult resolved = engine.dropAuctionBid(2, "south-03");
+
+        assertEquals("AUCTION_RESOLVED", resolved.outcome());
+        assertEquals(2, resolved.gameState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(1499, resolved.gameState().players().get(1).balance());
+        assertEquals(1, resolved.gameState().bankBalance());
+        assertNull(resolved.gameState().progress().pendingAuction());
+    }
+
+    @Test
+    void auctionRejectsBidThatDoesNotRaise() {
+        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
+        engine.rollForTurn(1);
+        engine.declinePropertyPurchase(1);
+
+        assertEquals("AUCTION_BID", engine.placeAuctionBid(2, "south-03", 1).outcome());
+        GameActionException failure = assertThrows(GameActionException.class,
+                () -> engine.placeAuctionBid(1, "south-03", 1));
+        assertEquals("INVALID_BID", failure.code());
+    }
+
+    @Test
+    void unaffordableLandingStartsAutomaticAuction() {
+        GameEngine engine = startedEngineWithBalance(new int[]{6, 6, 1, 1, 1, 2}, 50);
+        TurnActionResult roll = engine.rollForTurn(1);
+
+        assertEquals("AUCTION_STARTED", roll.outcome());
+        assertNotNull(roll.gameState().progress().pendingAuction());
+        assertEquals("INSUFFICIENT_FUNDS", roll.gameState().progress().pendingAuction().reason());
+        assertEquals(Set.of(1, 2), roll.gameState().progress().pendingAuction().requiredPlayerIds());
+
+        assertEquals("AUCTION_DROPPED", engine.dropAuctionBid(2, "south-03").outcome());
+        TurnActionResult resolved = engine.dropAuctionBid(1, "south-03");
+        assertEquals("AUCTION_RESOLVED", resolved.outcome());
+        assertEquals(1, resolved.gameState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(49, resolved.gameState().players().get(0).balance());
+        assertEquals(1, resolved.gameState().bankBalance());
+    }
+
+    @Test
+    void auctionRejectsBidWithoutAffordableFunds() {
+        GameEngine engine = startedEngineWithBalance(new int[]{6, 6, 1, 1, 1, 2}, 50);
+        TurnActionResult roll = engine.rollForTurn(1);
+        assertEquals("AUCTION_STARTED", roll.outcome());
+
+        GameActionException failure = assertThrows(GameActionException.class,
+                () -> engine.placeAuctionBid(2, "south-03", 60));
+        assertEquals("INSUFFICIENT_FUNDS", failure.code());
     }
 
     @Test
@@ -171,10 +333,18 @@ class PropertyPurchaseTest {
 
         engine.rollForTurn(1);
         TurnActionResult decline = engine.declinePropertyPurchase(1);
-        assertEquals("PROPERTY_PURCHASE_DECLINED", decline.outcome());
-        assertTrue(decline.extraRollAvailable());
-        assertFalse(decline.turnEnded());
-        assertEquals(1, decline.gameState().progress().activePlayerId());
+        assertEquals("AUCTION_STARTED", decline.outcome());
+        assertNotNull(decline.gameState().progress().pendingAuction());
+
+        assertEquals("AUCTION_DROPPED", engine.dropAuctionBid(2, "south-06").outcome());
+        TurnActionResult resolved = engine.dropAuctionBid(1, "south-06");
+        assertEquals("AUCTION_RESOLVED", resolved.outcome());
+        assertEquals(1, resolved.gameState().progress().consecutiveDoubles());
+        assertTrue(resolved.extraRollAvailable());
+        assertFalse(resolved.turnEnded());
+        assertEquals(1, resolved.gameState().progress().activePlayerId());
+        assertEquals(1, resolved.gameState().propertyRegistry().ownerFor("south-06"));
+        assertEquals(1499, resolved.gameState().players().get(0).balance());
     }
 
     @Test
@@ -258,32 +428,31 @@ class PropertyPurchaseTest {
     @Test
     void buyComputerForOwnedProperty() {
         // Turn order: P1 (6,6)=12, P2 (1,1)=2 → P1 first
-        // P1 rolls (3,3)=6 → doubles → pos 6 (Rebooted Coffee Clicker, $100), buys → turn active
-        // P1 buys computer for $50
-        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 3, 3});
+        // P1 builds the complete PURPLE_1 group from position 39; the first roll
+        // wraps past GO, so the $200 GO salary is included in the balance.
+        // P1 buys one computer on south-01 ($50)
+        GameEngine engine = engineWithPurpleGroup(1500, new int[]{6, 6, 1, 1, 1, 1, 1, 1});
+        buyPurpleGroup(engine);
 
-        TurnActionResult roll = engine.rollForTurn(1);
-        assertEquals("PENDING_LANDING", roll.outcome());
-        engine.purchaseProperty(1);
-        // Turn still active (doubles), balance: 1500-100=1400
-
-        TurnActionResult computer = engine.buyComputer(1, "south-06");
+        TurnActionResult computer = engine.buyComputer(1, "south-01");
         assertEquals("COMPUTER_PURCHASED", computer.outcome());
-        assertEquals(1350, computer.gameState().players().get(0).balance()); // 1400-50
-        assertEquals(150, computer.gameState().bankBalance()); // 100+50=150
-        assertEquals(1, computer.gameState().propertyRegistry().computerCount("south-06"));
+        assertEquals(1530, computer.gameState().players().get(0).balance()); // 1500+200-120-50
+        assertEquals(1, computer.gameState().propertyRegistry().computerCount("south-01"));
+        assertEquals(0, computer.gameState().propertyRegistry().computerCount("south-03"));
         assertEquals(1, computer.transactions().size());
         assertEquals(50, computer.transactions().get(0).amount());
     }
 
     @Test
     void buyComputerWithInsufficientFunds() {
-        GameEngine engine = startedEngineWithBalance(new int[]{6, 6, 1, 1, 3, 3}, 100);
-
-        engine.rollForTurn(1);
-        engine.purchaseProperty(1); // balance: 100-100=0
-        // Can't buy computer for $50 with $0
-        assertThrows(GameActionException.class, () -> engine.buyComputer(1, "south-06"));
+        // Complete PURPLE_1 group with the GO salary; a $0 start leaves only $30
+        // after one computer, so the second computer must fail for funds.
+        GameEngine engine = engineWithPurpleGroup(0, new int[]{6, 6, 1, 1, 1, 1, 1, 1});
+        buyPurpleGroup(engine); // 0 + 200 GO - 120 properties = 80
+        assertEquals("COMPUTER_PURCHASED", engine.buyComputer(1, "south-01").outcome()); // 80-50=30
+        GameActionException failure = assertThrows(GameActionException.class,
+                () -> engine.buyComputer(1, "south-03"));
+        assertEquals("INSUFFICIENT_FUNDS", failure.code());
     }
 
     @Test
@@ -312,45 +481,35 @@ class PropertyPurchaseTest {
 
     @Test
     void buyServerRequiresFourComputers() {
-        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 3, 3});
+        // Complete PURPLE_1 group owned with zero computers: buying a server is invalid
+        GameEngine engine = engineWithPurpleGroup(1500, new int[]{6, 6, 1, 1, 1, 1, 1, 1});
+        buyPurpleGroup(engine);
 
-        engine.rollForTurn(1);
-        engine.purchaseProperty(1); // owns south-06, 0 computers
-        // Can't buy server without 4 computers
-        assertThrows(GameActionException.class, () -> engine.buyServer(1, "south-06"));
+        GameActionException failure = assertThrows(GameActionException.class,
+                () -> engine.buyServer(1, "south-01"));
+        assertEquals("NEED_COMPUTERS", failure.code());
     }
 
     @Test
     void buyServerAfterFourComputers() {
-        // Need to buy 4 computers first. P1 rolls doubles multiple times.
-        // Turn order: P1 (6,6)=12, P2 (1,1)=2 → P1 first
-        // P1 rolls (3,3)=6 → pos 6, buys ($100), doubles → turn active
-        // P1 buys computer 1 ($50), doubles again → turn active  
-        // P1 buys computer 2 ($50), doubles again → turn active
-        // P1 buys computer 3 ($50), doubles again → turn active
-        // P1 buys computer 4 ($50), then buys server ($50)
-        //
-        // This requires many doubles rolls. Let me use a simpler approach:
-        // Actually, after buying a computer with doubles, turn stays active.
-        // But buyComputer ends the turn (turnEnded=true). So we can't chain.
-        //
-        // Let me reconsider: buyComputer returns turnEnded=true. So after buying
-        // a computer, the turn ends even with doubles. That means we can only
-        // buy one computer per turn.
-        //
-        // For the test, let me just verify that buyServer requires 4 computers
-        // by setting up a state with 4 computers through multiple turns.
-        // That's complex. Let me test with a direct approach:
-        // Buy property, buy 1 computer, then try server → should fail (need 4)
-        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 3, 3});
+        // Complete PURPLE_1 group with four computers on each property, then a server
+        GameEngine engine = engineWithPurpleGroup(1500, new int[]{6, 6, 1, 1, 1, 1, 1, 1});
+        buyPurpleGroup(engine);
 
-        engine.rollForTurn(1);
-        engine.purchaseProperty(1);
-        engine.buyComputer(1, "south-06"); // 1 computer
-        // Turn ended after computer purchase
-        // Advance to next turn... actually, we need P1's turn again
-        // This is getting complex. Let me just test the validation directly.
-        assertThrows(GameActionException.class, () -> engine.buyServer(1, "south-06"));
+        for (int i = 0; i < 4; i++) {
+            assertEquals("COMPUTER_PURCHASED", engine.buyComputer(1, "south-01").outcome());
+            assertEquals("COMPUTER_PURCHASED", engine.buyComputer(1, "south-03").outcome());
+        }
+        assertEquals(4, engine.currentState().propertyRegistry().computerCount("south-01"));
+        assertEquals(4, engine.currentState().propertyRegistry().computerCount("south-03"));
+
+        TurnActionResult server = engine.buyServer(1, "south-01");
+        assertEquals("SERVER_PURCHASED", server.outcome());
+        assertEquals(1130, server.gameState().players().get(0).balance()); // 1500+200-120-400-50
+        assertEquals(0, server.gameState().propertyRegistry().computerCount("south-01"));
+        assertEquals(1, server.gameState().propertyRegistry().serverCount("south-01"));
+        assertEquals(4, server.gameState().propertyRegistry().computerCount("south-03"));
+        assertEquals(0, server.gameState().propertyRegistry().serverCount("south-03"));
     }
 
     @Test
@@ -417,7 +576,7 @@ class PropertyPurchaseTest {
         GameEngine engine2 = startedEngine(new int[]{6, 6, 1, 1, 2, 3});
         engine2.rollForTurn(1); // lands on SPRINT ONE, pending purchase
         engine2.purchaseProperty(1); // buys SPRINT ONE for $200
-        // Can't buy computer on Sprint
+// Can't buy computer on Sprint
         assertThrows(GameActionException.class, () -> engine2.buyComputer(1, "south-05"));
     }
 
@@ -431,5 +590,193 @@ class PropertyPurchaseTest {
         engine.purchaseProperty(1); // buys utility
         // Can't buy computer on utility
         assertThrows(GameActionException.class, () -> engine.buyComputer(1, "west-08"));
+    }
+
+    @Test
+    void landingOnOwnedSprintChargesRailroadRent() {
+        // P1 buys SPRINT ONE for $200 from GO with a (2,3) roll; the turn ends.
+        // P2 then rolls (2,3) from GO and lands on P1's sprint, paying $25 rent.
+        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 2, 3, 2, 3});
+
+        TurnActionResult roll = engine.rollForTurn(1); // position 5, south-05
+        assertEquals("PENDING_LANDING", roll.outcome());
+        assertEquals("PROPERTY_PURCHASED", engine.purchaseProperty(1).outcome());
+
+        TurnActionResult rent = engine.rollForTurn(2); // position 5, south-05 owned by P1
+        assertEquals("SPACE_RESOLVED", rent.outcome());
+        assertNull(rent.gameState().progress().pendingLanding());
+        assertEquals(1475, rent.gameState().players().get(1).balance()); // 1500 - 25
+        assertEquals(1325, rent.gameState().players().get(0).balance()); // 1300 + 25
+        assertEquals(200, rent.gameState().bankBalance());
+        assertEquals(1, rent.transactions().size());
+        assertEquals(25, rent.transactions().get(0).amount());
+        assertEquals(FinancialTransaction.Reason.RENT, rent.transactions().get(0).reason());
+    }
+
+    @Test
+    void eliminatePlayerTransfersAssetsToCreditor() {
+        // P1 owns a complete PURPLE_1 group, one computer on south-01, and
+        // mortgages south-03. Eliminating P1 with P2 as creditor liquidates the
+        // computer for $25, transfers both properties to P2, and charges P2 the
+        // $3 mortgage interest on the mortgaged south-03.
+        GameEngine engine = engineWithPurpleGroup(1500, new int[]{6, 6, 1, 1, 1, 1, 1, 1});
+        buyPurpleGroup(engine);
+        assertEquals("COMPUTER_PURCHASED", engine.buyComputer(1, "south-01").outcome());
+        assertEquals("PROPERTY_MORTGAGED", engine.mortgageProperty(1, "south-03").outcome());
+
+        TurnActionResult result = engine.eliminatePlayer(1, 2);
+        // With only two players, eliminating P1 leaves P2 as the winner.
+        assertEquals("GAME_OVER", result.outcome());
+        assertEquals(2, engine.getWinner());
+        assertTrue(result.gameState().eliminatedPlayerIds().contains(1));
+        assertEquals(0, result.gameState().players().get(0).balance());
+        // P1: 1500 + 200 GO - 120 - 50 + 30 mortgage = 1560; +25 computer sale = 1585;
+        // P2 receives 1585 and pays 3 interest = 1582; P2 total 3082.
+        assertEquals(3082, result.gameState().players().get(1).balance());
+
+        PropertyRegistry registry = result.gameState().propertyRegistry();
+        PropertyState south01 = registry.stateFor("south-01");
+        assertEquals(2, south01.ownerId());
+        assertEquals(0, south01.computers());
+        assertFalse(south01.isMortgaged());
+        PropertyState south03 = registry.stateFor("south-03");
+        assertEquals(2, south03.ownerId());
+        assertEquals(0, south03.computers());
+        assertTrue(south03.isMortgaged());
+    }
+
+    @Test
+    void eliminatePlayerToBankLiquidatesBuildingsAndReturnsProperties() {
+        // Same setup, but the bank is the recipient: buildings are liquidated,
+        // the mortgage is extinguished, and both properties return to the bank.
+        GameEngine engine = engineWithPurpleGroup(1500, new int[]{6, 6, 1, 1, 1, 1, 1, 1});
+        buyPurpleGroup(engine);
+        assertEquals("COMPUTER_PURCHASED", engine.buyComputer(1, "south-01").outcome());
+        assertEquals("PROPERTY_MORTGAGED", engine.mortgageProperty(1, "south-03").outcome());
+
+        TurnActionResult result = engine.eliminatePlayer(1, null);
+        assertEquals("GAME_OVER", result.outcome());
+        assertTrue(engine.isGameOver());
+        assertTrue(result.gameState().eliminatedPlayerIds().contains(1));
+        assertEquals(0, result.gameState().players().get(0).balance());
+        assertEquals(1500, result.gameState().players().get(1).balance());
+
+        PropertyRegistry registry = result.gameState().propertyRegistry();
+        PropertyState south01 = registry.stateFor("south-01");
+        assertEquals(PropertyState.BANK_OWNER, south01.ownerId());
+        assertEquals(0, south01.computers());
+        assertFalse(south01.isMortgaged());
+        PropertyState south03 = registry.stateFor("south-03");
+        assertEquals(PropertyState.BANK_OWNER, south03.ownerId());
+        assertEquals(0, south03.computers());
+        assertFalse(south03.isMortgaged());
+    }
+
+    @Test
+    void tradeTransfersPropertyAndCashAtomically() {
+        // P1 owns south-01 (with a GO salary from the position-39 setup) and
+        // P2 owns south-03. P1 offers south-01 for $100 from P2; P2 accepts.
+        GameEngine engine = engineWithPurpleGroup(
+                1500, new int[]{6, 6, 1, 1, 1, 1, 2, 3, 1, 2});
+        assertEquals("PENDING_LANDING", engine.rollForTurn(1).outcome()); // south-01
+        assertEquals("PROPERTY_PURCHASED", engine.purchaseProperty(1).outcome());
+        assertEquals("PENDING_LANDING", engine.rollForTurn(1).outcome()); // south-06
+        engine.purchaseProperty(1);
+        assertEquals("PENDING_LANDING", engine.rollForTurn(2).outcome()); // south-03
+        assertEquals("PROPERTY_PURCHASED", engine.purchaseProperty(2).outcome());
+
+        int p1Before = engine.currentState().players().get(0).balance();
+        int p2Before = engine.currentState().players().get(1).balance();
+
+        TurnActionResult offered = engine.offerTrade(
+                1, 2, List.of("south-01"), 0, 100, null, null);
+        assertEquals("TRADE_PROPOSED", offered.outcome());
+        assertNotNull(offered.gameState().pendingTrade());
+
+        TurnActionResult accepted = engine.acceptTrade(
+                offered.gameState().pendingTrade().tradeId(), 2);
+        assertEquals("TRADE_COMPLETE", accepted.outcome());
+        assertNull(accepted.gameState().pendingTrade());
+        assertEquals(2, accepted.gameState().propertyRegistry().stateFor("south-01").ownerId());
+        assertEquals(2, accepted.gameState().propertyRegistry().stateFor("south-03").ownerId());
+        assertEquals(p1Before + 100, accepted.gameState().players().get(0).balance());
+        assertEquals(p2Before - 100, accepted.gameState().players().get(1).balance());
+        assertEquals(1, accepted.transactions().size());
+        assertEquals(FinancialTransaction.Reason.PLAYER_PAYMENT, accepted.transactions().get(0).reason());
+        assertEquals(100, accepted.transactions().get(0).amount());
+    }
+
+    @Test
+    void tradeRejectClearsPendingTradeWithoutAssetChanges() {
+        GameEngine engine = engineWithPurpleGroup(
+                1500, new int[]{6, 6, 1, 1, 1, 1, 2, 3, 1, 2});
+        engine.rollForTurn(1);
+        engine.purchaseProperty(1);
+        engine.rollForTurn(1);
+        engine.purchaseProperty(1);
+        engine.rollForTurn(2);
+        engine.purchaseProperty(2);
+
+        int p1Before = engine.currentState().players().get(0).balance();
+        int p2Before = engine.currentState().players().get(1).balance();
+
+        TurnActionResult offered = engine.offerTrade(
+                1, 2, List.of("south-01"), 0, 100, null, null);
+        TurnActionResult rejected = engine.rejectTrade(
+                offered.gameState().pendingTrade().tradeId(), 2);
+        assertEquals("TRADE_REJECTED", rejected.outcome());
+        assertNull(rejected.gameState().pendingTrade());
+        assertEquals(1, rejected.gameState().propertyRegistry().stateFor("south-01").ownerId());
+        assertEquals(2, rejected.gameState().propertyRegistry().stateFor("south-03").ownerId());
+        assertEquals(p1Before, rejected.gameState().players().get(0).balance());
+        assertEquals(p2Before, rejected.gameState().players().get(1).balance());
+        assertTrue(rejected.transactions().isEmpty());
+    }
+
+    @Test
+    void tradeRejectsInsufficientReceiverFunds() {
+        GameEngine engine = engineWithPurpleGroup(
+                1500, new int[]{6, 6, 1, 1, 1, 1, 2, 3, 1, 2});
+        engine.rollForTurn(1);
+        engine.purchaseProperty(1);
+        engine.rollForTurn(1);
+        engine.purchaseProperty(1);
+        engine.rollForTurn(2);
+        engine.purchaseProperty(2);
+
+        int p1Before = engine.currentState().players().get(0).balance();
+        int p2Before = engine.currentState().players().get(1).balance();
+
+        GameActionException failure = assertThrows(GameActionException.class, () -> engine.offerTrade(
+                1, 2, List.of("south-01"), 0, 5000, null, null));
+        assertEquals("INSUFFICIENT_FUNDS", failure.code());
+        assertNull(engine.currentState().pendingTrade());
+        assertEquals(p1Before, engine.currentState().players().get(0).balance());
+        assertEquals(p2Before, engine.currentState().players().get(1).balance());
+        assertEquals(1, engine.currentState().propertyRegistry().stateFor("south-01").ownerId());
+    }
+
+    @Test
+    void tradeMortgagedPropertyChargesReceiverTenPercentInterest() {
+        GameEngine engine = engineWithPurpleGroup(1500, new int[]{6, 6, 1, 1, 1, 1, 1, 1});
+        buyPurpleGroup(engine);
+        assertEquals("PROPERTY_MORTGAGED", engine.mortgageProperty(1, "south-03").outcome());
+
+        int p1Before = engine.currentState().players().get(0).balance();
+        int p2Before = engine.currentState().players().get(1).balance();
+
+        TurnActionResult offered = engine.offerTrade(
+                1, 2, List.of("south-03"), 0, 0, null, null);
+        assertEquals("TRADE_PROPOSED", offered.outcome());
+        TurnActionResult accepted = engine.acceptTrade(
+                offered.gameState().pendingTrade().tradeId(), 2);
+        assertEquals("TRADE_COMPLETE", accepted.outcome());
+        assertEquals(p1Before, accepted.gameState().players().get(0).balance());
+        assertEquals(p2Before - 3, accepted.gameState().players().get(1).balance());
+        assertEquals(2, accepted.gameState().propertyRegistry().stateFor("south-03").ownerId());
+        assertTrue(accepted.gameState().propertyRegistry().stateFor("south-03").isMortgaged());
+        assertEquals(1, accepted.transactions().size());
+        assertEquals(FinancialTransaction.Reason.MORTGAGE, accepted.transactions().get(0).reason());
+        assertEquals(3, accepted.transactions().get(0).amount());
     }
 }
