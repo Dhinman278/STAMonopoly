@@ -65,7 +65,8 @@
   };
 
   let expandedPlayerId = null;
-  let tradePlayerId = null;
+  let expandedBank = false;
+  let tradeMenuPlayerId = null;
   let viewerTrigger = null;
 
   const elements = {
@@ -78,8 +79,6 @@
     overlay: document.getElementById("board-overlay"),
     tokens: document.getElementById("board-tokens"),
     boardError: document.getElementById("board-error"),
-    properties: document.getElementById("properties-panel"),
-    managementNote: document.getElementById("management-note"),
     newGame: document.getElementById("new-game-button"),
     viewer: document.getElementById("card-image-viewer"),
     viewerTitle: document.getElementById("card-viewer-title"),
@@ -127,8 +126,21 @@
       elements.viewerFallback.hidden = false;
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && !elements.viewer.hidden) {
-        closeCardViewer();
+      if (event.key === "Escape") {
+        if (!elements.viewer.hidden) {
+          closeCardViewer();
+        } else if (tradeMenuPlayerId !== null) {
+          closeTradeMenu();
+        }
+      }
+    });
+    document.addEventListener("click", function (event) {
+      if (tradeMenuPlayerId !== null) {
+        const menu = document.getElementById("trade-menu-" + tradeMenuPlayerId);
+        const toggle = document.getElementById("trade-menu-toggle-" + tradeMenuPlayerId);
+        if (menu && toggle && !menu.contains(event.target) && !toggle.contains(event.target)) {
+          closeTradeMenu();
+        }
       }
     });
   }
@@ -189,9 +201,7 @@
       elements.status.textContent = "No game in progress. Start a new game to begin.";
       elements.players.replaceChildren();
       elements.actions.replaceChildren(startPrompt());
-      elements.properties.replaceChildren(emptyState("Start a game to see property management."));
-      elements.managementNote.textContent = "Start a game to manage properties.";
-      tradePlayerId = null;
+      tradeMenuPlayerId = null;
       renderTokens();
       renderDetails();
       return;
@@ -201,10 +211,9 @@
     elements.status.textContent = statusText(game);
     renderPlayers(game);
     renderActions(game);
-    renderProperties(game);
     renderTokens(game);
     renderDetails();
-    syncTradeControls();
+    syncTradeMenus();
   }
 
   function statusText(game) {
@@ -244,7 +253,7 @@
     const activeElement = document.activeElement;
     const focusWasInPlayers = elements.players.contains(activeElement);
     const focusedCard = activeElement && activeElement.closest
-      ? activeElement.closest(".player-card")
+      ? activeElement.closest(".player-card, .bank-card")
       : null;
     const focusedPlayerId = focusedCard ? focusedCard.dataset.playerId : null;
 
@@ -255,69 +264,92 @@
       expandedPlayerId = null;
     }
 
-    if (tradePlayerId !== null) {
-      const tradeStillAllowed = game.phase === "IN_PROGRESS"
-        && !game.pendingTrade
-        && expandedPlayerId === tradePlayerId
-        && canInitiateTrade(game, tradePlayerId);
-      if (!tradeStillAllowed) {
-        clearTradePanels();
-      }
-    }
-
     elements.players.replaceChildren();
-    elements.players.appendChild(createElement("h3", "panel-heading", "Players"));
+    elements.players.appendChild(createElement("h3", "panel-heading", "Players & Bank"));
+
     game.players.forEach(function (player) {
-      const card = createElement("article", "player-card");
-      card.dataset.playerId = String(player.id);
-      if (player.id === game.activePlayerId) {
-        card.classList.add("is-active");
-      }
-      if (player.inPygame) {
-        card.classList.add("in-pygame");
-      }
-
-      const head = createElement("div", "player-card-head");
-      const image = document.createElement("img");
-      image.className = "player-piece";
-      image.src = PIECE_IMAGES[player.pieceId] || "";
-      image.alt = player.name + " piece";
-      image.loading = "lazy";
-
-      const info = createElement("div", "player-card-info");
-      info.appendChild(createElement("h4", "", player.name));
-      info.appendChild(createElement("p", "player-card-role",
-        player.id === game.activePlayerId ? "Active player" : "Player"));
-
-      head.append(image, info);
-
-      const details = createElement("div", "player-card-details");
-      details.appendChild(playerDetail("Balance", formatMoney(player.balance)));
-      details.appendChild(playerDetail("Position",
-        spaceLabel(player.position) + (player.inPygame ? " (Pygame)" : "")));
-
-      card.append(head, details);
-      appendPlayerBank(card, game, player);
-      elements.players.appendChild(card);
+      elements.players.appendChild(createPlayerCard(game, player));
     });
+
+    elements.players.appendChild(createBankCard(game));
 
     if (focusWasInPlayers) {
       const target = focusedPlayerId != null
-        ? elements.players.querySelector('.player-bank-toggle[data-player-id="' + focusedPlayerId + '"]')
+        ? elements.players.querySelector('[data-player-id="' + focusedPlayerId + '"] .player-bank-toggle, [data-player-id="' + focusedPlayerId + '"] .bank-toggle')
         : null;
-      (target || elements.players.querySelector(".player-bank-toggle")).focus();
-    }
-
-    if (tradePlayerId !== null && canInitiateTrade(game, tradePlayerId)
-        && expandedPlayerId === tradePlayerId) {
-      const content = document.getElementById("player-trade-content-" + tradePlayerId);
-      const toggle = document.getElementById("player-trade-toggle-" + tradePlayerId);
-      if (content && toggle) {
-        toggle.setAttribute("aria-expanded", "true");
-        content.hidden = false;
-        renderTradeForm(game, tradePlayerId, content);
+      if (target) {
+        target.focus();
       }
     }
+
+    if (tradeMenuPlayerId !== null) {
+      const toggle = document.getElementById("trade-menu-toggle-" + tradeMenuPlayerId);
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", "true");
+      }
+    }
+  }
+
+  function createPlayerCard(game, player) {
+    const card = createElement("article", "player-card");
+    card.dataset.playerId = String(player.id);
+    if (player.id === game.activePlayerId) {
+      card.classList.add("is-active");
+    }
+    if (player.inPygame) {
+      card.classList.add("in-pygame");
+    }
+    if (player.eliminated) {
+      card.classList.add("eliminated");
+    }
+
+    const head = createElement("div", "player-card-head");
+    const image = document.createElement("img");
+    image.className = "player-piece";
+    image.src = PIECE_IMAGES[player.pieceId] || "";
+    image.alt = player.name + " piece";
+    image.loading = "lazy";
+
+    const info = createElement("div", "player-card-info");
+    info.appendChild(createElement("h4", "", player.name));
+    info.appendChild(createElement("p", "player-card-role",
+      player.id === game.activePlayerId ? "Active player" : "Player"));
+
+    head.append(image, info);
+
+    const details = createElement("div", "player-card-details");
+    details.appendChild(playerDetail("Balance", formatMoney(player.balance)));
+    details.appendChild(playerDetail("Position",
+      spaceLabel(player.position) + (player.inPygame ? " (Pygame)" : "")));
+
+    card.append(head, details);
+    appendPlayerBank(card, game, player);
+    return card;
+  }
+
+  function createBankCard(game) {
+    const card = createElement("article", "bank-card");
+    card.dataset.playerId = "bank";
+
+    const head = createElement("div", "player-card-head");
+    const image = document.createElement("img");
+    image.className = "player-piece";
+    image.src = "assets/reference/House.png";
+    image.alt = "Bank";
+    image.loading = "lazy";
+
+    const info = createElement("div", "player-card-info");
+    info.appendChild(createElement("h4", "", "Bank"));
+    info.appendChild(createElement("p", "player-card-role", "Unowned properties"));
+
+    head.append(image, info);
+
+    const details = createElement("div", "player-card-details");
+    details.appendChild(playerDetail("Reserves", formatMoney(game.bankBalance || 0)));
+
+    card.append(head, details);
+    appendBankContent(card, game);
+    return card;
   }
 
   function appendPlayerBank(card, game, player) {
@@ -351,6 +383,13 @@
           "player-bank-content-" + other.dataset.playerId);
         if (otherContent) otherContent.hidden = true;
       });
+      const bankToggle = document.getElementById("bank-toggle");
+      if (bankToggle) {
+        bankToggle.setAttribute("aria-expanded", "false");
+        const bankContent = document.getElementById("bank-content");
+        if (bankContent) bankContent.hidden = true;
+      }
+      expandedBank = false;
     });
     card.appendChild(toggle);
 
@@ -363,10 +402,377 @@
     content.appendChild(createElement("p", "", "Get Out of Pygame Free: " + heldCardsLabel(player)));
     if (player.eliminated) {
       content.appendChild(createElement("p", "", "Player eliminated."));
+    } else {
+      appendTradeMenu(content, game, player);
+      appendPropertyManagement(content, game, player);
+      appendBankGroups(content, game, player);
     }
-    appendPlayerTrade(content, game, player);
-    appendBankGroups(content, game, player);
     card.appendChild(content);
+  }
+
+  function appendBankContent(card, game) {
+    const toggle = createElement("button", "bank-toggle");
+    toggle.type = "button";
+    toggle.id = "bank-toggle";
+    toggle.dataset.playerId = "bank";
+    toggle.setAttribute("aria-expanded", String(expandedBank));
+    toggle.setAttribute("aria-controls", "bank-content");
+    toggle.appendChild(createElement("span", "player-bank-name", "Bank"));
+    toggle.addEventListener("click", function () {
+      expandedBank = !expandedBank;
+      const content = document.getElementById("bank-content");
+      const isOpen = expandedBank;
+      toggle.setAttribute("aria-expanded", String(isOpen));
+      if (content) {
+        content.hidden = !isOpen;
+      }
+      elements.players.querySelectorAll(".player-bank-toggle").forEach(function (other) {
+        other.setAttribute("aria-expanded", "false");
+        const otherContent = document.getElementById(
+          "player-bank-content-" + other.dataset.playerId);
+        if (otherContent) otherContent.hidden = true;
+      });
+      expandedPlayerId = null;
+    });
+    card.appendChild(toggle);
+
+    const content = createElement("div", "player-bank-content");
+    content.id = "bank-content";
+    content.hidden = !expandedBank;
+    renderBankProperties(content, game);
+    card.appendChild(content);
+  }
+
+  function renderBankProperties(container, game) {
+    const unowned = game.properties.filter(function (property) {
+      return property.ownerId === null;
+    });
+
+    if (unowned.length === 0) {
+      container.appendChild(emptyState("All properties are owned."));
+      return;
+    }
+
+    const buckets = {};
+    BANK_GROUPS.forEach(function (group) { buckets[group.key] = []; });
+    unowned.forEach(function (property) {
+      const artwork = spaceArtwork(property.spaceId);
+      const group = BANK_GROUPS.find(function (candidate) {
+        return candidate.matches && candidate.matches.test(artwork || "");
+      }) || BANK_GROUPS[BANK_GROUPS.length - 1];
+      buckets[group.key].push(property);
+    });
+
+    BANK_GROUPS.forEach(function (group) {
+      const properties = buckets[group.key].sort(function (a, b) {
+        return positionOf(a.spaceId) - positionOf(b.spaceId);
+      });
+      if (properties.length === 0) return;
+
+      const section = createElement("section", "player-bank-group");
+      section.appendChild(createElement("h4", "", group.label));
+      const list = createElement("ul", "player-bank-card-list");
+      properties.forEach(function (property) {
+        list.appendChild(bankCardItem(game, property, true));
+      });
+      section.appendChild(list);
+      container.appendChild(section);
+    });
+  }
+
+  function appendTradeMenu(container, game, player) {
+    const section = createElement("section", "player-trade-section");
+
+    const toggle = createElement("button", "action-button player-trade-menu-toggle");
+    toggle.type = "button";
+    toggle.id = "trade-menu-toggle-" + player.id;
+    toggle.dataset.playerId = String(player.id);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-haspopup", "true");
+    toggle.setAttribute("aria-controls", "trade-menu-" + player.id);
+    const canTrade = canInitiateTrade(game, player.id);
+    toggle.disabled = !canTrade || state.busy;
+    toggle.title = !canTrade
+      ? "Trades are available only on your turn while no trade is pending."
+      : "Open trade options for " + player.name;
+    toggle.textContent = "Trade";
+
+    const menu = createElement("div", "trade-menu");
+    menu.id = "trade-menu-" + player.id;
+    menu.hidden = true;
+    menu.setAttribute("role", "menu");
+
+    const offerItem = createElement("button", "trade-menu-item");
+    offerItem.type = "button";
+    offerItem.setAttribute("role", "menuitem");
+    offerItem.textContent = "Offer Trade";
+    offerItem.disabled = !canTrade || state.busy;
+    offerItem.addEventListener("click", function () {
+      openTradeForm(player.id);
+      closeTradeMenu();
+    });
+
+    const viewItem = createElement("button", "trade-menu-item");
+    viewItem.type = "button";
+    viewItem.setAttribute("role", "menuitem");
+    viewItem.textContent = "View Trade Offers";
+    viewItem.addEventListener("click", function () {
+      openTradeOffers(player.id);
+      closeTradeMenu();
+    });
+
+    menu.append(offerItem, viewItem);
+
+    section.append(toggle, menu);
+    container.appendChild(section);
+
+    toggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (tradeMenuPlayerId === player.id) {
+        closeTradeMenu();
+      } else {
+        openTradeMenu(player.id, toggle, menu);
+      }
+    });
+  }
+
+  function openTradeMenu(playerId, toggle, menu) {
+    if (tradeMenuPlayerId !== null && tradeMenuPlayerId !== playerId) {
+      closeTradeMenu();
+    }
+    tradeMenuPlayerId = playerId;
+    toggle.setAttribute("aria-expanded", "true");
+    menu.hidden = false;
+    const firstItem = menu.querySelector(".trade-menu-item:not(:disabled)");
+    if (firstItem) firstItem.focus();
+  }
+
+  function closeTradeMenu() {
+    if (tradeMenuPlayerId === null) return;
+    const menu = document.getElementById("trade-menu-" + tradeMenuPlayerId);
+    const toggle = document.getElementById("trade-menu-toggle-" + tradeMenuPlayerId);
+    if (menu) menu.hidden = true;
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    tradeMenuPlayerId = null;
+  }
+
+  function syncTradeMenus() {
+    const game = state.game;
+    if (!game) return;
+    elements.players.querySelectorAll(".player-trade-menu-toggle").forEach(function (toggle) {
+      const playerId = Number(toggle.dataset.playerId);
+      const canTrade = canInitiateTrade(game, playerId);
+      toggle.disabled = !canTrade || state.busy;
+      const menu = document.getElementById("trade-menu-" + playerId);
+      if (menu) {
+        menu.querySelectorAll(".trade-menu-item").forEach(function (item) {
+          if (item.textContent === "Offer Trade") {
+            item.disabled = !canTrade || state.busy;
+          }
+        });
+      }
+    });
+  }
+
+  function openTradeForm(playerId) {
+    const game = state.game;
+    if (!game || state.busy) return;
+    if (!canInitiateTrade(game, playerId)) {
+      showMessage("You can only offer a trade while it is your turn and no trade is pending.", "error");
+      return;
+    }
+
+    const content = document.getElementById("player-bank-content-" + playerId);
+    if (!content) return;
+
+    const tradeSection = content.querySelector(".player-trade-section");
+    if (!tradeSection) return;
+
+    const tradeContent = document.createElement("div");
+    tradeContent.className = "trade-form-container";
+    tradeContent.id = "trade-form-" + playerId;
+
+    const closeBtn = createElement("button", "action-button action-button-small trade-form-close");
+    closeBtn.type = "button";
+    closeBtn.textContent = "Close";
+    closeBtn.addEventListener("click", function () {
+      closeTradeForm(playerId);
+    });
+
+    const header = createElement("div", "trade-form-header");
+    header.appendChild(createElement("h4", "", "Offer Trade"));
+    header.appendChild(closeBtn);
+
+    tradeContent.appendChild(header);
+    renderTradeForm(game, playerId, tradeContent);
+    tradeSection.appendChild(tradeContent);
+
+    const toggle = document.getElementById("trade-menu-toggle-" + playerId);
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    const menu = document.getElementById("trade-menu-" + playerId);
+    if (menu) menu.hidden = true;
+    tradeMenuPlayerId = null;
+
+    const firstField = tradeContent.querySelector("input, select, button");
+    if (firstField) firstField.focus();
+  }
+
+  function closeTradeForm(playerId) {
+    const tradeContent = document.getElementById("trade-form-" + playerId);
+    if (tradeContent) {
+      tradeContent.remove();
+    }
+    const toggle = document.getElementById("trade-menu-toggle-" + playerId);
+    if (toggle) toggle.focus();
+  }
+
+  function openTradeOffers(playerId) {
+    const game = state.game;
+    if (!game) return;
+
+    const content = document.getElementById("player-bank-content-" + playerId);
+    if (!content) return;
+
+    const tradeSection = content.querySelector(".player-trade-section");
+    if (!tradeSection) return;
+
+    const offersContent = document.createElement("div");
+    offersContent.className = "trade-offers-container";
+    offersContent.id = "trade-offers-" + playerId;
+
+    const closeBtn = createElement("button", "action-button action-button-small trade-offers-close");
+    closeBtn.type = "button";
+    closeBtn.textContent = "Close";
+    closeBtn.addEventListener("click", function () {
+      closeTradeOffers(playerId);
+    });
+
+    const header = createElement("div", "trade-offers-header");
+    header.appendChild(createElement("h4", "", "Trade Offers"));
+    header.appendChild(closeBtn);
+
+    offersContent.appendChild(header);
+    renderTradeOffers(game, playerId, offersContent);
+    tradeSection.appendChild(offersContent);
+
+    const toggle = document.getElementById("trade-menu-toggle-" + playerId);
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    const menu = document.getElementById("trade-menu-" + playerId);
+    if (menu) menu.hidden = true;
+    tradeMenuPlayerId = null;
+
+    const firstItem = offersContent.querySelector("button, select");
+    if (firstItem) firstItem.focus();
+  }
+
+  function closeTradeOffers(playerId) {
+    const offersContent = document.getElementById("trade-offers-" + playerId);
+    if (offersContent) {
+      offersContent.remove();
+    }
+    const toggle = document.getElementById("trade-menu-toggle-" + playerId);
+    if (toggle) toggle.focus();
+  }
+
+  function renderTradeOffers(game, playerId, container) {
+    const pendingTrade = game.pendingTrade;
+    const player = getPlayer(game, playerId);
+
+    if (!pendingTrade) {
+      container.appendChild(emptyState("No pending trade offers."));
+      return;
+    }
+
+    const isProposer = pendingTrade.proposerId === playerId;
+    const isReceiver = pendingTrade.receiverId === playerId;
+
+    if (!isProposer && !isReceiver) {
+      container.appendChild(emptyState("No pending trade offers for you."));
+      return;
+    }
+
+    const otherId = isProposer ? pendingTrade.receiverId : pendingTrade.proposerId;
+    const otherPlayer = getPlayer(game, otherId);
+
+    const card = createElement("article", "trade-offer-card");
+    card.appendChild(createElement("h5", "", isProposer ? "Your outgoing offer" : "Incoming offer from " + (otherPlayer ? otherPlayer.name : "Player " + otherId)));
+
+    const terms = createElement("ul", "trade-terms");
+    pendingTrade.propertySpaceIds.forEach(function (spaceId) {
+      const property = propertyFor(spaceId);
+      const item = document.createElement("li");
+      item.textContent = (property ? property.name : spaceId) + " changes hands.";
+      terms.appendChild(item);
+    });
+    if (pendingTrade.moneyProposerPays !== 0 || pendingTrade.moneyReceiverPays !== 0) {
+      const item = document.createElement("li");
+      if (isProposer) {
+        item.textContent = "You pay $" + pendingTrade.moneyProposerPays
+          + ", " + (otherPlayer ? otherPlayer.name : "they") + " pays $" + pendingTrade.moneyReceiverPays + ".";
+      } else {
+        item.textContent = (otherPlayer ? otherPlayer.name : "They") + " pays $" + pendingTrade.moneyProposerPays
+          + ", you pay $" + pendingTrade.moneyReceiverPays + ".";
+      }
+      terms.appendChild(item);
+    }
+    if (pendingTrade.proposerCard) {
+      const item = document.createElement("li");
+      if (isProposer) {
+        item.textContent = "You offer a Get Out of Pygame Free card (" + pendingTrade.proposerCard.deck + ").";
+      } else {
+        item.textContent = (otherPlayer ? otherPlayer.name : "They") + " offers a Get Out of Pygame Free card (" + pendingTrade.proposerCard.deck + ").";
+      }
+      terms.appendChild(item);
+    }
+    if (pendingTrade.receiverCard) {
+      const item = document.createElement("li");
+      if (isReceiver) {
+        item.textContent = "You offer a Get Out of Pygame Free card (" + pendingTrade.receiverCard.deck + ").";
+      } else {
+        item.textContent = (otherPlayer ? otherPlayer.name : "They") + " offers a Get Out of Pygame Free card (" + pendingTrade.receiverCard.deck + ").";
+      }
+      terms.appendChild(item);
+    }
+    card.appendChild(terms);
+
+    if (isReceiver) {
+      const actions = createElement("div", "trade-offer-actions");
+      const accept = document.createElement("button");
+      accept.type = "button";
+      accept.className = "action-button";
+      accept.textContent = "Accept";
+      accept.disabled = state.busy;
+      accept.addEventListener("click", function () {
+        respondToTrade(pendingTrade.tradeId, playerId, "accept");
+      });
+      const reject = document.createElement("button");
+      reject.type = "button";
+      reject.className = "action-button action-button-secondary";
+      reject.textContent = "Reject";
+      reject.disabled = state.busy;
+      reject.addEventListener("click", function () {
+        respondToTrade(pendingTrade.tradeId, playerId, "reject");
+      });
+      actions.append(accept, reject);
+      card.appendChild(actions);
+    } else if (isProposer) {
+      const status = createElement("p", "trade-offer-status");
+      status.textContent = "Waiting for " + (otherPlayer ? otherPlayer.name : "the other player") + " to respond...";
+      card.appendChild(status);
+      const actions = createElement("div", "trade-offer-actions");
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "action-button action-button-secondary";
+      cancel.textContent = "Cancel Offer";
+      cancel.disabled = state.busy;
+      cancel.addEventListener("click", function () {
+        respondToTrade(pendingTrade.tradeId, playerId, "cancel");
+      });
+      actions.appendChild(cancel);
+      card.appendChild(actions);
+    }
+
+    container.appendChild(card);
   }
 
   function canInitiateTrade(game, playerId) {
@@ -385,92 +791,7 @@
     });
   }
 
-  function appendPlayerTrade(content, game, player) {
-    const section = createElement("section", "player-trade-section");
-    const toggle = createElement("button", "action-button player-trade-toggle");
-    toggle.type = "button";
-    toggle.id = "player-trade-toggle-" + player.id;
-    toggle.dataset.playerId = String(player.id);
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-controls", "player-trade-content-" + player.id);
-    toggle.disabled = !canInitiateTrade(game, player.id);
-    toggle.title = toggle.disabled
-      ? "Trades are available only on your turn while no trade is pending."
-      : "Open the trade interface for " + player.name;
-    toggle.textContent = "Trade";
-
-    const tradeContent = createElement("div", "player-trade-content");
-    tradeContent.id = "player-trade-content-" + player.id;
-    tradeContent.hidden = true;
-
-    section.append(toggle, tradeContent);
-    content.appendChild(section);
-
-    toggle.addEventListener("click", function () {
-      if (tradePlayerId === player.id) {
-        closePlayerTrade(player.id);
-        return;
-      }
-      openPlayerTrade(player.id);
-    });
-  }
-
-  function openPlayerTrade(playerId) {
-    const game = state.game;
-    if (!game || state.busy) {
-      return;
-    }
-    if (!canInitiateTrade(game, playerId)) {
-      showMessage("You can only offer a trade while it is your turn and no trade is pending.", "error");
-      return;
-    }
-
-    if (tradePlayerId !== null && tradePlayerId !== playerId) {
-      const previousContent = document.getElementById("player-trade-content-" + tradePlayerId);
-      const previousToggle = document.getElementById("player-trade-toggle-" + tradePlayerId);
-      if (previousContent) {
-        previousContent.hidden = true;
-        previousContent.replaceChildren();
-      }
-      if (previousToggle) previousToggle.setAttribute("aria-expanded", "false");
-    }
-
-    tradePlayerId = playerId;
-    const toggle = document.getElementById("player-trade-toggle-" + playerId);
-    const content = document.getElementById("player-trade-content-" + playerId);
-    if (!toggle || !content) return;
-    toggle.setAttribute("aria-expanded", "true");
-    content.hidden = false;
-    renderTradeForm(game, playerId, content);
-    const firstField = content.querySelector("input, select, button");
-    if (firstField) firstField.focus();
-  }
-
-  function closePlayerTrade(playerId) {
-    const content = document.getElementById("player-trade-content-" + playerId);
-    const toggle = document.getElementById("player-trade-toggle-" + playerId);
-    if (content) {
-      content.hidden = true;
-      content.replaceChildren();
-    }
-    if (toggle) toggle.setAttribute("aria-expanded", "false");
-    if (tradePlayerId === playerId) tradePlayerId = null;
-    if (toggle && toggle.isConnected) toggle.focus();
-  }
-
-  function clearTradePanels() {
-    elements.players.querySelectorAll(".player-trade-content").forEach(function (content) {
-      content.hidden = true;
-      content.replaceChildren();
-    });
-    elements.players.querySelectorAll(".player-trade-toggle").forEach(function (toggle) {
-      toggle.setAttribute("aria-expanded", "false");
-    });
-    tradePlayerId = null;
-  }
-
   function renderTradeForm(game, initiatorId, container) {
-    container.replaceChildren();
     const initiator = getPlayer(game, initiatorId);
     if (!initiator) return;
 
@@ -580,7 +901,7 @@
     close.className = "action-button action-button-secondary";
     close.textContent = "Close";
     close.addEventListener("click", function () {
-      closePlayerTrade(initiatorId);
+      closeTradeForm(initiatorId);
     });
     actionsRow.append(submit, close);
     form.appendChild(actionsRow);
@@ -604,19 +925,6 @@
     });
 
     container.appendChild(form);
-  }
-
-  function syncTradeControls() {
-    const game = state.game;
-    elements.players.querySelectorAll(".player-trade-toggle").forEach(function (toggle) {
-      const playerId = Number(toggle.dataset.playerId);
-      toggle.disabled = !canInitiateTrade(game, playerId) || state.busy;
-    });
-    elements.players.querySelectorAll(".player-trade-content").forEach(function (content) {
-      content.querySelectorAll("input, select, button").forEach(function (control) {
-        control.disabled = state.busy;
-      });
-    });
   }
 
   const BANK_GROUPS = [
@@ -651,27 +959,81 @@
       const properties = buckets[group.key].sort(function (a, b) {
         return positionOf(a.spaceId) - positionOf(b.spaceId);
       });
+      if (properties.length === 0) return;
       const section = createElement("section", "player-bank-group");
       section.appendChild(createElement("h4", "", group.label));
-      if (properties.length === 0) {
-        section.appendChild(createElement("p", "player-bank-group-empty", "None"));
-      } else {
-        const list = createElement("ul", "player-bank-card-list");
-        properties.forEach(function (property) {
-          list.appendChild(bankCardItem(game, property));
-        });
-        section.appendChild(list);
-      }
+      const list = createElement("ul", "player-bank-card-list");
+      properties.forEach(function (property) {
+        list.appendChild(bankCardItem(game, property));
+      });
+      section.appendChild(list);
       content.appendChild(section);
     });
   }
 
-  function positionOf(spaceId) {
-    const space = state.spacesById.get(spaceId);
-    return space && Number.isInteger(space.position) ? space.position : Number.MAX_SAFE_INTEGER;
+  function appendPropertyManagement(container, game, player) {
+    const canManage = game.phase === "IN_PROGRESS" && game.activePlayerId === player.id;
+    const owned = game.properties.filter(function (property) {
+      return property.ownerId === player.id;
+    });
+
+    if (owned.length === 0) return;
+
+    const section = createElement("section", "player-property-management");
+    section.appendChild(createElement("h4", "", "Property Management"));
+
+    owned.forEach(function (property) {
+      const row = createElement("article", "property-row");
+      const info = createElement("div", "property-info");
+      info.appendChild(createElement("h5", "", property.name));
+      info.appendChild(createElement("p", "property-status",
+        "Computers: " + property.computers +
+        " · Servers: " + property.servers +
+        " · " + (property.mortgaged ? "Mortgaged" : "Not mortgaged")));
+      row.appendChild(info);
+
+      if (canManage) {
+        const controls = createElement("div", "property-controls");
+        if (property.mortgaged) {
+          appendActionButton(controls, "Unmortgage", function () {
+            unmortgageProperty(property.spaceId);
+          }, "small secondary");
+        } else if (property.sprint || property.utility) {
+          if (property.computers === 0 && property.servers === 0 && property.mortgageValue >= 0) {
+            appendActionButton(controls, "Mortgage", function () {
+              mortgageProperty(property.spaceId);
+            }, "small");
+          }
+        } else if (property.computers > 0 && property.computers < 4) {
+          appendActionButton(controls, "Build computer (" + formatMoney(property.computerCost) + ")", function () {
+            buildComputer(property.spaceId);
+          }, "small");
+          appendActionButton(controls, "Sell computer ($" + Math.round(property.computerCost / 2) + ")", function () {
+            sellComputer(property.spaceId);
+          }, "small secondary");
+        } else if (property.computers === 4 && property.servers === 0) {
+          appendActionButton(controls, "Build server (" + formatMoney(property.serverCost) + ")", function () {
+            buildServer(property.spaceId);
+          }, "small");
+        } else if (property.servers === 1) {
+          appendActionButton(controls, "Sell server (to 4 computers, $" + Math.round(property.serverCost / 2) + ")", function () {
+            sellServer(property.spaceId);
+          }, "small secondary");
+        } else if (property.computers === 0 && property.servers === 0 && property.mortgageValue >= 0) {
+          appendActionButton(controls, "Mortgage", function () {
+            mortgageProperty(property.spaceId);
+          }, "small secondary");
+        }
+        row.appendChild(controls);
+      }
+
+      section.appendChild(row);
+    });
+
+    container.appendChild(section);
   }
 
-  function bankCardItem(game, property) {
+  function bankCardItem(game, property, isBankView) {
     const item = createElement("li", "player-bank-card");
     const artwork = spaceArtwork(property.spaceId);
     if (!artwork) {
@@ -703,6 +1065,13 @@
       openCardViewer(property.name, "assets/raw/" + artwork, propertyCaption(game, property), button);
     });
     item.appendChild(button);
+
+    if (isBankView) {
+      const price = createElement("span", "bank-card-price");
+      price.textContent = formatMoney(property.purchasePrice);
+      item.appendChild(price);
+    }
+
     return item;
   }
 
@@ -714,12 +1083,9 @@
       " · " + (property.mortgaged ? "Mortgaged" : "Not mortgaged");
   }
 
-  function selectSpace(spaceId) {
-    state.selectedSpaceId = spaceId;
-    renderDetails();
-    if (elements.details.offsetParent !== null) {
-      elements.details.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+  function positionOf(spaceId) {
+    const space = state.spacesById.get(spaceId);
+    return space && Number.isInteger(space.position) ? space.position : Number.MAX_SAFE_INTEGER;
   }
 
   function playerDetail(label, value) {
@@ -1099,69 +1465,6 @@
     elements.actions.appendChild(fallback);
   }
 
-  function renderProperties(game) {
-    elements.properties.replaceChildren();
-    const owned = game.properties.filter(function (property) {
-      return property.ownerId !== null;
-    });
-
-    if (owned.length === 0) {
-      elements.properties.appendChild(emptyState("No properties have been purchased yet."));
-      return;
-    }
-
-    const canManage = game.phase === "IN_PROGRESS";
-    owned.forEach(function (property) {
-      const row = createElement("article", "property-row");
-      const info = createElement("div", "property-info");
-      info.appendChild(createElement("h3", "", property.name));
-      const owner = getPlayer(game, property.ownerId);
-      info.appendChild(createElement("p", "property-status",
-        "Owner: " + (owner ? owner.name : "Player " + property.ownerId) +
-        " · Computers: " + property.computers +
-        " · Servers: " + property.servers +
-        " · " + (property.mortgaged ? "Mortgaged" : "Not mortgaged")));
-      row.appendChild(info);
-
-      if (canManage && property.ownerId === game.activePlayerId) {
-        const controls = createElement("div", "property-controls");
-        if (property.mortgaged) {
-          appendActionButton(controls, "Unmortgage", function () {
-            unmortgageProperty(property.spaceId);
-          }, "small secondary");
-        } else if (property.sprint || property.utility) {
-          if (property.computers === 0 && property.servers === 0 && property.mortgageValue >= 0) {
-            appendActionButton(controls, "Mortgage", function () {
-              mortgageProperty(property.spaceId);
-            }, "small");
-          }
-        } else if (property.computers > 0 && property.computers < 4) {
-          appendActionButton(controls, "Build computer (" + formatMoney(property.computerCost) + ")", function () {
-            buildComputer(property.spaceId);
-          }, "small");
-          appendActionButton(controls, "Sell computer ($" + Math.round(property.computerCost / 2) + ")", function () {
-            sellComputer(property.spaceId);
-          }, "small secondary");
-        } else if (property.computers === 4 && property.servers === 0) {
-          appendActionButton(controls, "Build server (" + formatMoney(property.serverCost) + ")", function () {
-            buildServer(property.spaceId);
-          }, "small");
-        } else if (property.servers === 1) {
-          appendActionButton(controls, "Sell server (to 4 computers, $" + Math.round(property.serverCost / 2) + ")", function () {
-            sellServer(property.spaceId);
-          }, "small secondary");
-        } else if (property.computers === 0 && property.servers === 0 && property.mortgageValue >= 0) {
-          appendActionButton(controls, "Mortgage", function () {
-            mortgageProperty(property.spaceId);
-          }, "small secondary");
-        }
-        row.appendChild(controls);
-      }
-
-      elements.properties.appendChild(row);
-    });
-  }
-
   function renderTokens(game) {
     elements.tokens.replaceChildren();
     if (!game) {
@@ -1532,20 +1835,17 @@
     elements.actions.querySelectorAll("button").forEach(function (button) {
       button.disabled = disabled;
     });
-    elements.properties.querySelectorAll("button").forEach(function (button) {
-      button.disabled = disabled;
-    });
     elements.players.querySelectorAll(
-      ".player-trade-content input, .player-trade-content select, .player-trade-content button"
+      ".trade-form-container input, .trade-form-container select, .trade-form-container button, .trade-offers-container button"
     ).forEach(function (control) {
       control.disabled = disabled;
     });
     if (disabled) {
-      elements.players.querySelectorAll(".player-trade-toggle").forEach(function (toggle) {
+      elements.players.querySelectorAll(".player-trade-menu-toggle").forEach(function (toggle) {
         toggle.disabled = true;
       });
     } else {
-      syncTradeControls();
+      syncTradeMenus();
     }
   }
 

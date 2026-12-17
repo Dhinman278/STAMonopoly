@@ -228,26 +228,258 @@ h1 {
   cursor: not-allowed;
 }
 
-.player-bank-entry.is-eliminated {
-  background: #f0f1f2;
-  color: #5b6269;
+.player-bank-toggle:disabled .eliminated-label {
+  color: #65717d;
 }
 
-.eliminated-label {
+.bank-card {
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid #c8d0d8;
+  border-radius: 0.4rem;
+  background: #fff;
+}
+
+.bank-card .player-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.bank-card .player-piece {
+  width: 56px;
+  height: 56px;
   flex: 0 0 auto;
-  color: #555d65;
-  font-size: 0.8rem;
-  font-weight: 400;
+  border: 1px solid #c8d0d8;
+  border-radius: 0.35rem;
+  background: #f8fafb;
+  object-fit: contain;
 }
 
-.player-bank-content {
-  padding: 0 0.65rem 0.8rem;
+.bank-card .player-card-info h4 {
+  margin-bottom: 0.15rem;
+  font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
 
-.player-bank-content p {
-  margin-bottom: 0.65rem;
+.bank-card .player-card-role {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.8rem;
+}
+
+.bank-card .player-card-details {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.bank-card .player-detail-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+
+.bank-card .player-detail-row span {
+  color: #4b5563;
+}
+
+.bank-card .player-detail-row strong {
+  text-align: right;
+}
+
+.bank-toggle {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: #17212b;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.bank-toggle::after {
+  flex: 0 0 auto;
+  content: "+";
+  font-size: 1.2rem;
+}
+
+.bank-toggle[aria-expanded="true"]::after {
+  content: "−";
+}
+
+.bank-toggle:hover:not(:disabled) {
+  background: #f0f4f7;
+}
+
+.bank-toggle:focus-visible {
+  outline: 3px solid #174ea6;
+  outline-offset: 2px;
+}
+
+.player-trade-section {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #d5dbe1;
+}
+
+.player-trade-menu-toggle {
+  width: 100%;
+}
+
+.trade-menu {
+  position: relative;
+  margin-top: 0.5rem;
+  padding: 0.35rem;
+  border: 1px solid #c8d0d8;
+  border-radius: 0.35rem;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(23 33 43 / 12%);
+  z-index: 5;
+}
+
+.trade-menu[hidden] {
+  display: none;
+}
+
+.trade-menu-item {
+  display: flex;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: #17212b;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  border-radius: 0.25rem;
+}
+
+.trade-menu-item:hover:not(:disabled) {
+  background: #f0f4f7;
+}
+
+.trade-menu-item:focus-visible {
+  outline: 3px solid #174ea6;
+  outline-offset: 2px;
+}
+
+.trade-menu-item:disabled {
+  color: #65717d;
+  cursor: not-allowed;
+}
+
+.trade-form-container,
+.trade-offers-container {
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border: 1px solid #c8d0d8;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+}
+
+.trade-form-header,
+.trade-offers-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.trade-form-header h4,
+.trade-offers-header h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.trade-form-close,
+.trade-offers-close {
+  flex: 0 0 auto;
+}
+
+.trade-form-container .trade-form {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.trade-offer-card {
+  padding: 1rem;
+  border: 1px solid #c8d0d8;
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.trade-offer-card h5 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.trade-offer-status {
+  margin: 0.75rem 0 0;
+  color: #4b5563;
+  font-size: 0.9rem;
+}
+
+.trade-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.player-property-management {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #d5dbe1;
+}
+
+.player-property-management h4 {
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+}
+
+.player-property-management .property-row {
+  margin-bottom: 0.75rem;
+}
+
+.player-property-management .property-info h5 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+
+.player-property-management .property-status {
+  margin: 0;
+  color: #45515e;
+  font-size: 0.85rem;
   line-height: 1.4;
+}
+
+.player-property-management .property-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+.bank-card-price {
+  display: block;
+  margin-top: 0.35rem;
+  color: #176b3a;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-align: center;
 }
 
 .player-bank-group {
@@ -744,6 +976,7 @@ h1 {
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: 0.35rem 1rem;
   margin: 0;
+  padding: 0;
 }
 
 .rulebook-app h2 {
@@ -1381,114 +1614,13 @@ h1 {
   pointer-events: none;
 }
 
-.management-section {
-  margin-top: 1.5rem;
+.player-card.eliminated {
+  background: #f0f1f2;
+  color: #5b6269;
 }
 
-.management-heading {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.management-heading h2 {
-  margin-bottom: 0.35rem;
-  font-size: 1.2rem;
-}
-
-.management-note {
-  margin-bottom: 0;
-  color: #4b5563;
-  line-height: 1.45;
-}
-
-.trade-panel {
-  margin-top: 1rem;
-}
-
-.player-trade-section {
-  margin-top: 0.9rem;
-  padding-top: 0.8rem;
-  border-top: 1px solid #d5dbe1;
-}
-
-.player-trade-toggle {
-  width: 100%;
-}
-
-.player-trade-content {
-  margin-top: 0.75rem;
-}
-
-.player-trade-content[hidden] {
-  display: none;
-}
-
-.player-trade-content .trade-form {
-  padding: 0.9rem;
-}
-
-.trade-initiator {
-  margin: 0;
-  color: #4b5563;
-  font-size: 0.9rem;
-}
-
-.trade-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.trade-form {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid #c8d0d8;
-  border-radius: 0.5rem;
-  background: #f8fafc;
-}
-
-.trade-form .panel-heading {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.trade-label,
-.trade-field {
-  display: grid;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.trade-field input {
-  width: 100%;
-}
-
-.trade-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.trade-options {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.trade-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-weight: 400;
-}
-
-.trade-terms {
-  margin: 0.5rem 0 0;
-  padding-left: 1.25rem;
-  line-height: 1.45;
+.player-card.eliminated .player-card-head {
+  opacity: 0.7;
 }
 
 .status-link {
@@ -1503,11 +1635,6 @@ h1 {
 
   .game-bar-title {
     margin-left: 0;
-  }
-
-  .management-heading {
-    align-items: flex-start;
-    flex-direction: column;
   }
 
   .properties-panel {
