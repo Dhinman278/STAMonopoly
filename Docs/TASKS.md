@@ -98,19 +98,19 @@ Supplemental, issue-linked specifications (if needed): `tasks/`.
 
 ### TASK 3.1 — Initialize Game State — [#6](https://github.com/Dhinman278/STAMonopoly/issues/6)
 ### TASK 3.2 — Implement Dice and Movement — [#11](https://github.com/Dhinman278/STAMonopoly/issues/11)
-### TASK 3.3 — Implement Property Purchasing
-### TASK 3.4 — Implement Rent Calculations
-### TASK 3.5 — Implement Turn Management
+### TASK 3.3 — Implement Property Purchasing — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
+### TASK 3.4 — Implement Rent Calculations — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
+### TASK 3.5 — Implement Turn Management — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
 
 ---
 
 # PHASE 4 — ADVANCED MECHANICS
 
-### TASK 4.1 — Implement Chance and Community Chest
-### TASK 4.2 — Implement Jail
-### TASK 4.3 — Implement Property Development
-### TASK 4.4 — Implement Trading
-### TASK 4.5 — Implement Bankruptcy and Elimination
+### TASK 4.1 — Implement Chance and Community Chest — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
+### TASK 4.2 — Implement Jail — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
+### TASK 4.3 — Implement Property Development — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
+### TASK 4.4 — Implement Trading — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
+### TASK 4.5 — Implement Bankruptcy and Elimination — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
 
 ---
 
@@ -126,11 +126,11 @@ Supplemental, issue-linked specifications (if needed): `tasks/`.
 
 # PHASE 6 — TESTING AND INTEGRATION
 
-### TASK 6.1 — Engine Unit Testing
-### TASK 6.2 — Full Game Simulation
+### TASK 6.1 — Engine Unit Testing — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
+### TASK 6.2 — Full Game Simulation — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
 ### TASK 6.3 — UI and Integration Testing
 ### TASK 6.4 — Resolve Identified Bugs
-### TASK 6.5 — Final Validation
+### TASK 6.5 — Final Validation — [#13](https://github.com/Dhinman278/STAMonopoly/issues/13)
 ### TASK 6.6 — Update Documentation
 
 ---
