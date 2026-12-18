@@ -98,6 +98,7 @@
     }
     buildBoard();
     await refresh();
+    setInterval(function () { refresh({ silent: true }); }, 2000);
   }
 
   function bindEvents() {
@@ -209,11 +210,26 @@
 
     elements.connection.textContent = "Connected";
     elements.status.textContent = statusText(game);
-    renderPlayers(game);
+    if (hasOpenTradeOverlay()) {
+      updateActiveHighlight(game);
+    } else {
+      renderPlayers(game);
+    }
     renderActions(game);
     renderTokens(game);
     renderDetails();
     syncTradeMenus();
+  }
+
+  function hasOpenTradeOverlay() {
+    return Boolean(document.querySelector(
+      ".trade-form-container, .trade-offers-container, .trade-menu:not([hidden])"));
+  }
+
+  function updateActiveHighlight(game) {
+    elements.players.querySelectorAll(".player-card").forEach(function (card) {
+      card.classList.toggle("is-active", Number(card.dataset.playerId) === game.activePlayerId);
+    });
   }
 
   function statusText(game) {
@@ -324,8 +340,9 @@
 
     card.append(head, details);
     appendPlayerBank(card, game, player);
+    appendTradeToggle(card, game, player);
     return card;
-  }
+}
 
   function createBankCard(game) {
     const card = createElement("article", "bank-card");
@@ -403,11 +420,44 @@
     if (player.eliminated) {
       content.appendChild(createElement("p", "", "Player eliminated."));
     } else {
-      appendTradeMenu(content, game, player);
+      appendTradeMenuContent(content, game, player);
       appendPropertyManagement(content, game, player);
       appendBankGroups(content, game, player);
     }
     card.appendChild(content);
+  }
+
+  function appendTradeToggle(card, game, player) {
+    const toggle = createElement("button", "player-trade-toggle");
+    toggle.type = "button";
+    toggle.id = "trade-menu-toggle-" + player.id;
+    toggle.dataset.playerId = String(player.id);
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-haspopup", "true");
+    toggle.setAttribute("aria-controls", "trade-menu-" + player.id);
+    const canTrade = canUseTradeMenu(game, player.id);
+    toggle.disabled = !canTrade || state.busy || player.eliminated;
+    toggle.title = !canTrade
+      ? "Trades are available only on your turn while no trade is pending."
+      : "Open trade options for " + player.name;
+    toggle.textContent = "Trade";
+    toggle.addEventListener("click", function (event) {
+      event.stopPropagation();
+      const content = document.getElementById("player-bank-content-" + player.id);
+      const bankToggle = document.getElementById("player-bank-toggle-" + player.id);
+      if (content && content.hidden && bankToggle) {
+        bankToggle.click();
+      }
+      const menu = document.getElementById("trade-menu-" + player.id);
+      if (menu) {
+        if (tradeMenuPlayerId === player.id) {
+          closeTradeMenu();
+        } else {
+          openTradeMenu(player.id, toggle, menu);
+        }
+      }
+    });
+    card.appendChild(toggle);
   }
 
   function appendBankContent(card, game) {
@@ -480,22 +530,8 @@
     });
   }
 
-  function appendTradeMenu(container, game, player) {
+  function appendTradeMenuContent(container, game, player) {
     const section = createElement("section", "player-trade-section");
-
-    const toggle = createElement("button", "action-button player-trade-menu-toggle");
-    toggle.type = "button";
-    toggle.id = "trade-menu-toggle-" + player.id;
-    toggle.dataset.playerId = String(player.id);
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.setAttribute("aria-haspopup", "true");
-    toggle.setAttribute("aria-controls", "trade-menu-" + player.id);
-    const canTrade = canInitiateTrade(game, player.id);
-    toggle.disabled = !canTrade || state.busy;
-    toggle.title = !canTrade
-      ? "Trades are available only on your turn while no trade is pending."
-      : "Open trade options for " + player.name;
-    toggle.textContent = "Trade";
 
     const menu = createElement("div", "trade-menu");
     menu.id = "trade-menu-" + player.id;
@@ -506,7 +542,7 @@
     offerItem.type = "button";
     offerItem.setAttribute("role", "menuitem");
     offerItem.textContent = "Offer Trade";
-    offerItem.disabled = !canTrade || state.busy;
+    offerItem.disabled = state.busy;
     offerItem.addEventListener("click", function () {
       openTradeForm(player.id);
       closeTradeMenu();
@@ -522,19 +558,9 @@
     });
 
     menu.append(offerItem, viewItem);
-
-    section.append(toggle, menu);
+    section.append(menu);
     container.appendChild(section);
-
-    toggle.addEventListener("click", function (event) {
-      event.stopPropagation();
-      if (tradeMenuPlayerId === player.id) {
-        closeTradeMenu();
-      } else {
-        openTradeMenu(player.id, toggle, menu);
-      }
-    });
-  }
+}
 
   function openTradeMenu(playerId, toggle, menu) {
     if (tradeMenuPlayerId !== null && tradeMenuPlayerId !== playerId) {
@@ -559,15 +585,22 @@
   function syncTradeMenus() {
     const game = state.game;
     if (!game) return;
-    elements.players.querySelectorAll(".player-trade-menu-toggle").forEach(function (toggle) {
+    elements.players.querySelectorAll(".player-trade-toggle").forEach(function (toggle) {
       const playerId = Number(toggle.dataset.playerId);
-      const canTrade = canInitiateTrade(game, playerId);
-      toggle.disabled = !canTrade || state.busy;
+      const canOffer = canInitiateTrade(game, playerId);
+      const canRespond = canRespondToTrade(game, playerId);
+      const canTrade = canOffer || canRespond;
+      toggle.disabled = !canTrade || state.busy || getPlayer(game, playerId)?.eliminated;
+      toggle.title = canOffer
+        ? "Open trade options for " + getPlayer(game, playerId)?.name
+        : (canRespond
+          ? "You have an incoming trade offer to respond to."
+          : "Trades are available only on your turn while no trade is pending.");
       const menu = document.getElementById("trade-menu-" + playerId);
       if (menu) {
         menu.querySelectorAll(".trade-menu-item").forEach(function (item) {
           if (item.textContent === "Offer Trade") {
-            item.disabled = !canTrade || state.busy;
+            item.disabled = !canOffer || state.busy;
           }
         });
       }
@@ -791,6 +824,14 @@
     });
   }
 
+  function canRespondToTrade(game, playerId) {
+    return !!(game && game.pendingTrade && game.pendingTrade.receiverId === playerId);
+  }
+
+  function canUseTradeMenu(game, playerId) {
+    return canInitiateTrade(game, playerId) || canRespondToTrade(game, playerId);
+  }
+
   function renderTradeForm(game, initiatorId, container) {
     const initiator = getPlayer(game, initiatorId);
     if (!initiator) return;
@@ -815,6 +856,7 @@
 
     const receiverLabel = createElement("label", "trade-label", "Receiver");
     const receiverSelect = document.createElement("select");
+    receiverSelect.name = "receiverId";
     receiverSelect.className = "action-input";
     receivers.forEach(function (player) {
       const option = document.createElement("option");
@@ -922,6 +964,7 @@
       }
       offerTrade(initiatorId, Number(receiverSelect.value), propertyIds,
         proposerPays, receiverPays, proposerCard, receiverCard);
+      closeTradeForm(initiatorId);
     });
 
     container.appendChild(form);
@@ -1135,8 +1178,11 @@
       renderAuctionActions(game.pendingAuction, game);
       return;
     }
-    if (game.phase === "TRADE" && game.pendingTrade) {
-      renderTradeActions(game.pendingTrade, game);
+    if (game.phase === "TRADE") {
+      const text = document.createElement("p");
+      text.className = "action-text";
+      text.textContent = "A trade is pending. Open a player profile and use Trade → View Trade Offers to respond.";
+      elements.actions.appendChild(text);
       return;
     }
     if (game.phase === "LANDING_BLOCKED" && game.pendingLanding) {
@@ -1191,7 +1237,7 @@
     title.className = "action-text";
     title.textContent = "Auction for " + (property ? property.name : auction.spaceId)
       + ". Current bid: $" + auction.currentBid
-      + (auction.hasBid() ? " by player " + auction.highestBidderId : " (starting bid $" + auction.startingBid + ").");
+      + (auction.highestBidderId !== null ? " by player " + auction.highestBidderId : " (starting bid $" + auction.startingBid + ").");
     elements.actions.appendChild(title);
 
     const eligible = auction.requiredPlayerIds.filter(function (id) {
@@ -1221,7 +1267,7 @@
     const amount = document.createElement("input");
     amount.type = "number";
     amount.className = "action-input";
-    amount.min = String(auction.hasBid ? auction.currentBid + 1 : auction.startingBid);
+    amount.min = String(auction.highestBidderId !== null ? auction.currentBid + 1 : auction.startingBid);
     amount.step = "1";
     elements.actions.appendChild(amount);
 
@@ -1236,7 +1282,7 @@
 
     function refreshBid() {
       const player = getPlayer(game, Number(selector.value));
-      const minimum = auction.hasBid ? auction.currentBid + 1 : auction.startingBid;
+      const minimum = auction.highestBidderId !== null ? auction.currentBid + 1 : auction.startingBid;
       const maximum = player ? player.balance : 0;
       amount.min = String(minimum);
       amount.max = String(maximum);
@@ -1256,79 +1302,6 @@
     });
     elements.actions.append(bidButton, dropButton);
     refreshBid();
-  }
-
-  function renderTradeActions(trade, game) {
-    const proposer = getPlayer(game, trade.proposerId);
-    const receiver = getPlayer(game, trade.receiverId);
-    const text = createElement("p", "action-text",
-      "Pending trade: " + (proposer ? proposer.name : "Player " + trade.proposerId)
-      + " proposes a trade with "
-      + (receiver ? receiver.name : "Player " + trade.receiverId) + ".");
-    elements.actions.appendChild(text);
-
-    const terms = createElement("ul", "trade-terms");
-    trade.propertySpaceIds.forEach(function (spaceId) {
-      const property = propertyFor(spaceId);
-      const item = document.createElement("li");
-      item.textContent = (property ? property.name : spaceId) + " changes hands.";
-      terms.appendChild(item);
-    });
-    if (trade.moneyProposerPays !== 0 || trade.moneyReceiverPays !== 0) {
-      const item = document.createElement("li");
-      item.textContent = "Proposer pays $" + trade.moneyProposerPays
-        + ", receiver pays $" + trade.moneyReceiverPays + ".";
-      terms.appendChild(item);
-    }
-    if (trade.proposerCard) {
-      const item = document.createElement("li");
-      item.textContent = "Proposer offers a Get Out of Pygame Free card ("
-        + trade.proposerCard.deck + ").";
-      terms.appendChild(item);
-    }
-    if (trade.receiverCard) {
-      const item = document.createElement("li");
-      item.textContent = "Receiver offers a Get Out of Pygame Free card ("
-        + trade.receiverCard.deck + ").";
-      terms.appendChild(item);
-    }
-    elements.actions.appendChild(terms);
-
-    const selector = document.createElement("select");
-    selector.className = "action-input";
-    [trade.proposerId, trade.receiverId].forEach(function (id) {
-      const option = document.createElement("option");
-      option.value = String(id);
-      const player = getPlayer(game, id);
-      option.textContent = player ? player.name : "Player " + id;
-      selector.appendChild(option);
-    });
-    selector.value = String(trade.proposerId);
-    elements.actions.appendChild(selector);
-
-    const accept = document.createElement("button");
-    accept.type = "button";
-    accept.className = "action-button";
-    accept.textContent = "Accept trade";
-    const reject = document.createElement("button");
-    reject.type = "button";
-    reject.className = "action-button action-button-secondary";
-    reject.textContent = "Reject trade";
-    const cancel = document.createElement("button");
-    cancel.type = "button";
-    cancel.className = "action-button action-button-secondary";
-    cancel.textContent = "Cancel trade";
-    const actor = function () { return Number(selector.value); };
-    accept.addEventListener("click", function () {
-      respondToTrade(trade.tradeId, actor(), "accept");
-    });
-    reject.addEventListener("click", function () {
-      respondToTrade(trade.tradeId, actor(), "reject");
-    });
-    cancel.addEventListener("click", function () {
-      respondToTrade(trade.tradeId, actor(), "cancel");
-    });
-    elements.actions.append(selector, accept, reject, cancel);
   }
 
   function respondToTrade(tradeId, playerId, action) {
@@ -1432,7 +1405,6 @@
       note.className = "action-text";
       note.textContent = "This Sprint can be bought at its listed price or declined into an auction.";
       elements.actions.appendChild(note);
-      return;
     }
 
     const property = propertyFor(pending.spaceId);
@@ -1841,7 +1813,7 @@
       control.disabled = disabled;
     });
     if (disabled) {
-      elements.players.querySelectorAll(".player-trade-menu-toggle").forEach(function (toggle) {
+      elements.players.querySelectorAll(".player-trade-toggle").forEach(function (toggle) {
         toggle.disabled = true;
       });
     } else {

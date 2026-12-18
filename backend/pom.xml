@@ -19,6 +19,7 @@
 
     <properties>
         <java.version>25</java.version>
+        <server.port>8080</server.port>
     </properties>
 
     <dependencies>

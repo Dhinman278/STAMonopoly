@@ -205,7 +205,8 @@ class TurnProgressionTest {
 
         assertEquals("PENDING_LANDING", thirdAttempt.outcome());
         assertFalse(player(thirdAttempt.gameState(), 1).inPygame());
-        assertEquals(1_450, player(thirdAttempt.gameState(), 1).balance());
+        // P1 paid $1 for each of two auto-resolved auctions, then $50 bail: 1500 - 1 - 1 - 50 = 1448
+        assertEquals(1_448, player(thirdAttempt.gameState(), 1).balance());
         assertEquals(List.of(new FinancialTransaction(
                         TransactionParty.player(1),
                         TransactionParty.bank(),
@@ -239,8 +240,9 @@ class TurnProgressionTest {
 
     private void resolveIntermediateAuction(GameEngine engine) {
         String spaceId = engine.currentState().progress().pendingAuction().spaceId();
+        // P2 bids $1; P1 is the only remaining unacted bidder and a bid exists,
+        // so the auction auto-resolves in P1's favor at the current bid ($1).
         engine.placeAuctionBid(2, spaceId, 1);
-        engine.dropAuctionBid(1, spaceId);
     }
 
     @Test
@@ -261,11 +263,11 @@ class TurnProgressionTest {
         engine.rollForTurn(1);
         engine.remainInPygame(1);
         engine.rollForTurn(2);
-        resolveIntermediateAuction(engine);
+        engine.placeAuctionBid(1, engine.currentState().progress().pendingAuction().spaceId(), 1);
         engine.rollForTurn(1);
         engine.remainInPygame(1);
         engine.rollForTurn(2);
-        resolveIntermediateAuction(engine);
+        engine.placeAuctionBid(1, engine.currentState().progress().pendingAuction().spaceId(), 1);
         TurnActionResult thirdAttempt = engine.rollForTurn(1);
 
         assertEquals("BANKRUPTCY", thirdAttempt.outcome());

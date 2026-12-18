@@ -1,0 +1,6 @@
+{
+  "ports.autoForward": true,
+  "ports.autoForwardFromTerminal": true,
+  "terminal.integrated.enablePersistentSessions": true,
+  "java.debug.settings.enableRunDebugCodeLens": true
+}

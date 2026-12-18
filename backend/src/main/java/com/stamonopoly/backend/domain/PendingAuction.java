@@ -1,12 +1,14 @@
 package com.stamonopoly.backend.domain;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * An active property auction. Every active player must either bid or drop once.
  * The first bid starts at $1; later bids must raise the current bid. If every
- * player drops without a bid, the last player to drop wins for $1.
+ * player drops without a bid, the property remains unowned.
  */
 public record PendingAuction(
         String spaceId,
@@ -64,6 +66,18 @@ public record PendingAuction(
     }
 
     public Integer winningBidderId() {
-        return hasBid() ? highestBidderId : lastDropperId;
+        return hasBid() ? highestBidderId : null;
+    }
+
+    /**
+     * Returns the single player who has not yet acted (bid or dropped), or null if
+     * zero or more than one player remains unacted. When exactly one player remains
+     * and a bid has been placed, the auction auto-resolves in their favor.
+     */
+    public Integer remainingBidderId() {
+        List<Integer> unacted = requiredPlayerIds.stream()
+                .filter(id -> !actedPlayerIds.contains(id))
+                .collect(Collectors.toList());
+        return unacted.size() == 1 ? unacted.get(0) : null;
     }
 }

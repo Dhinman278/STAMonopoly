@@ -1,0 +1,38 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "STAMonopoly Spring Boot",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "com.stamonopoly.backend.BackendApplication",
+      "projectName": "stamonopoly-backend",
+      "cwd": "${workspaceFolder}/backend",
+      "vmArgs": "-Dserver.port=8080",
+      "serverReadyAction": {
+        "pattern": "Tomcat started on port.*?(\\d+)",
+        "uriFormat": "http://localhost:%s",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "STAMonopoly Maven spring-boot:run",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "org.springframework.boot.loader.launch.PropertiesLauncher",
+      "projectName": "stamonopoly-backend",
+      "cwd": "${workspaceFolder}/backend",
+      "classPaths": [
+        "${workspaceFolder}/backend/target/classes",
+        "${workspaceFolder}/backend/target/dependency/*"
+      ],
+      "modulePaths": [],
+      "vmArgs": "-Dserver.port=8080",
+      "serverReadyAction": {
+        "pattern": "Tomcat started on port.*?(\\d+)",
+        "uriFormat": "http://localhost:%s",
+        "action": "openExternally"
+      }
+    }
+  ]
+}

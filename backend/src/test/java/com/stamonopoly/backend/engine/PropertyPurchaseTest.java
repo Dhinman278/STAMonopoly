@@ -1,6 +1,7 @@
 package com.stamonopoly.backend.engine;
 
 import com.stamonopoly.backend.domain.GamePiece;
+import com.stamonopoly.backend.domain.PendingAuction;
 import com.stamonopoly.backend.domain.PlayerSetup;
 import com.stamonopoly.backend.domain.PropertyRegistry;
 import com.stamonopoly.backend.domain.PropertyState;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntSupplier;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -182,23 +184,108 @@ class PropertyPurchaseTest {
         engine.rollForTurn(1);
         engine.declinePropertyPurchase(1);
 
-        assertEquals("AUCTION_BID", engine.placeAuctionBid(2, "south-03", 100).outcome());
-        assertEquals(100, engine.currentState().progress().pendingAuction().currentBid());
-        assertEquals(2, engine.currentState().progress().pendingAuction().highestBidderId());
+        // P2 bids $100. P1 is the only remaining unacted bidder and a bid exists,
+        // so the auction auto-resolves in P1's favor at the current bid ($100).
+        TurnActionResult bid = engine.placeAuctionBid(2, "south-03", 100);
+        assertEquals("AUCTION_RESOLVED", bid.outcome());
 
-        TurnActionResult resolved = engine.placeAuctionBid(1, "south-03", 150);
-
-        assertEquals("AUCTION_RESOLVED", resolved.outcome());
-        assertEquals(1, resolved.gameState().propertyRegistry().ownerFor("south-03"));
-        assertEquals(1350, resolved.gameState().players().get(0).balance());
-        assertEquals(150, resolved.gameState().bankBalance());
-        assertNull(resolved.gameState().progress().pendingAuction());
-        assertTrue(resolved.turnEnded());
-        assertEquals(2, resolved.gameState().progress().activePlayerId());
+        assertNull(engine.currentState().progress().pendingAuction());
+        assertEquals(1, engine.currentState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(1400, engine.currentState().players().get(0).balance()); // 1500 - 100
+        assertEquals(100, engine.currentState().bankBalance());
+        assertEquals(2, engine.currentState().progress().activePlayerId());
     }
 
     @Test
-    void auctionLastDropperWinsForOneDollar() {
+    void auctionSingleRemainingBidderAutoResolvesAfterBid() {
+        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
+        engine.rollForTurn(1);
+        engine.declinePropertyPurchase(1);
+
+        // P1 bids $100. P2 is the only remaining unacted bidder and a bid exists,
+        // so the auction auto-resolves in P2's favor at the current bid ($100).
+        TurnActionResult bid = engine.placeAuctionBid(1, "south-03", 100);
+        assertEquals("AUCTION_RESOLVED", bid.outcome());
+
+        assertNull(engine.currentState().progress().pendingAuction());
+        assertEquals(2, engine.currentState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(1400, engine.currentState().players().get(1).balance()); // 1500 - 100
+        assertEquals(100, engine.currentState().bankBalance());
+        assertEquals(2, engine.currentState().progress().activePlayerId());
+    }
+
+    @Test
+    void auctionNoBidsAllDropPropertyRemainsUnowned() {
+        GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
+        engine.rollForTurn(1);
+        engine.declinePropertyPurchase(1);
+
+        // P1 drops without bidding. P2 still must act (no bid yet, no auto-resolve).
+        assertEquals("AUCTION_DROPPED", engine.dropAuctionBid(1, "south-03").outcome());
+
+        // P2 drops too. No bids were placed → property remains unowned.
+        TurnActionResult resolved = engine.dropAuctionBid(2, "south-03");
+
+        assertEquals("AUCTION_NO_BIDS", resolved.outcome());
+        assertNull(resolved.gameState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(1500, resolved.gameState().players().get(0).balance());
+        assertEquals(1500, resolved.gameState().players().get(1).balance());
+        assertEquals(0, resolved.gameState().bankBalance());
+        assertNull(resolved.gameState().progress().pendingAuction());
+    }
+
+    @Test
+    void auctionMultipleBiddersAuctionContinues() {
+        IntSupplier dieSource = new IntSupplier() {
+            private final int[] values = {4, 4, 6, 6, 1, 1, 1, 2};
+            private final AtomicInteger index = new AtomicInteger();
+
+            @Override
+            public int getAsInt() {
+                int current = index.getAndIncrement();
+                if (current >= values.length) {
+                    throw new AssertionError("Unexpected random die request.");
+                }
+                return values[current];
+            }
+        };
+        GameEngine engine = new GameEngine(dieSource);
+        engine.createInitialState(List.of(
+                new PlayerSetup("Ada", new GamePiece("mouse")),
+                new PlayerSetup("Linus", new GamePiece("keyboard")),
+                new PlayerSetup("Gabe", new GamePiece("speaker"))));
+        engine.rollForTurnOrder(1); // 4+4=8
+        engine.rollForTurnOrder(2); // 6+6=12 → P2 goes first
+        engine.rollForTurnOrder(3); // 1+1=2
+
+        // P2 rolls 1+2=3 → lands on south-03 ($60)
+        TurnActionResult roll = engine.rollForTurn(2);
+        assertEquals("PENDING_LANDING", roll.outcome());
+
+        // P2 declines → auction starts with all 3 players required
+        engine.declinePropertyPurchase(2);
+
+        PendingAuction auction = engine.currentState().progress().pendingAuction();
+        assertNotNull(auction);
+        assertEquals(Set.of(1, 2, 3), auction.requiredPlayerIds());
+        assertEquals(Set.of(), auction.actedPlayerIds());
+
+        // P1 bids $100. P2 and P3 remain unacted → auction continues (no auto-resolve).
+        TurnActionResult bid = engine.placeAuctionBid(1, "south-03", 100);
+        assertEquals("AUCTION_BID", bid.outcome());
+
+        PendingAuction auctionAfterBid = engine.currentState().progress().pendingAuction();
+        assertNotNull(auctionAfterBid, "Auction should still be active with multiple bidders remaining");
+        assertEquals(100, auctionAfterBid.currentBid());
+        assertEquals(Set.of(1), auctionAfterBid.actedPlayerIds());
+        Set<Integer> remainingBidders = auctionAfterBid.requiredPlayerIds().stream()
+                .filter(id -> !auctionAfterBid.actedPlayerIds().contains(id))
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(2, 3), remainingBidders);
+    }
+
+    @Test
+    void auctionNoBidsPropertyRemainsUnowned() {
         GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
         engine.rollForTurn(1);
         engine.declinePropertyPurchase(1);
@@ -206,22 +293,67 @@ class PropertyPurchaseTest {
         assertEquals("AUCTION_DROPPED", engine.dropAuctionBid(1, "south-03").outcome());
         TurnActionResult resolved = engine.dropAuctionBid(2, "south-03");
 
-        assertEquals("AUCTION_RESOLVED", resolved.outcome());
-        assertEquals(2, resolved.gameState().propertyRegistry().ownerFor("south-03"));
-        assertEquals(1499, resolved.gameState().players().get(1).balance());
-        assertEquals(1, resolved.gameState().bankBalance());
+        assertEquals("AUCTION_NO_BIDS", resolved.outcome());
+        assertNull(resolved.gameState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(1500, resolved.gameState().players().get(0).balance());
+        assertEquals(1500, resolved.gameState().players().get(1).balance());
+        assertEquals(0, resolved.gameState().bankBalance());
         assertNull(resolved.gameState().progress().pendingAuction());
     }
 
     @Test
-    void auctionRejectsBidThatDoesNotRaise() {
+    void auctionHighestBidderIdIsNullBeforeAnyBid() {
+        // Regression test: the frontend must not call auction.hasBid() because the
+        // PendingAuctionResponse DTO does not serialize a hasBid field. The frontend
+        // computes has-bid from highestBidderId !== null, so highestBidderId must be
+        // null before any bid is placed.
         GameEngine engine = startedEngine(new int[]{6, 6, 1, 1, 1, 2});
         engine.rollForTurn(1);
-        engine.declinePropertyPurchase(1);
+        TurnActionResult decline = engine.declinePropertyPurchase(1);
 
-        assertEquals("AUCTION_BID", engine.placeAuctionBid(2, "south-03", 1).outcome());
+        assertEquals("AUCTION_STARTED", decline.outcome());
+        assertNotNull(decline.gameState().progress().pendingAuction());
+        assertNull(decline.gameState().progress().pendingAuction().highestBidderId());
+        assertFalse(decline.gameState().progress().pendingAuction().hasBid());
+    }
+
+    @Test
+    void auctionRejectsBidThatDoesNotRaise() {
+        IntSupplier dieSource = new IntSupplier() {
+            private final int[] values = {4, 4, 6, 6, 1, 1, 1, 2};
+            private final AtomicInteger index = new AtomicInteger();
+
+            @Override
+            public int getAsInt() {
+                int current = index.getAndIncrement();
+                if (current >= values.length) {
+                    throw new AssertionError("Unexpected random die request.");
+                }
+                return values[current];
+            }
+        };
+        GameEngine engine = new GameEngine(dieSource);
+        engine.createInitialState(List.of(
+                new PlayerSetup("Ada", new GamePiece("mouse")),
+                new PlayerSetup("Linus", new GamePiece("keyboard")),
+                new PlayerSetup("Gabe", new GamePiece("speaker"))));
+        engine.rollForTurnOrder(1); // 4+4=8
+        engine.rollForTurnOrder(2); // 6+6=12 → P2 goes first
+        engine.rollForTurnOrder(3); // 1+1=2
+
+        // P2 rolls 1+2=3 → lands on south-03 ($60)
+        TurnActionResult roll = engine.rollForTurn(2);
+        assertEquals("PENDING_LANDING", roll.outcome());
+
+        // P2 declines → auction starts with all 3 players required
+        engine.declinePropertyPurchase(2);
+
+        // P1 bids $1 → P2 and P3 remain unacted → auction continues (no auto-resolve).
+        assertEquals("AUCTION_BID", engine.placeAuctionBid(1, "south-03", 1).outcome());
+
+        // P2 tries to bid $1 (same as current bid) → must raise.
         GameActionException failure = assertThrows(GameActionException.class,
-                () -> engine.placeAuctionBid(1, "south-03", 1));
+                () -> engine.placeAuctionBid(2, "south-03", 1));
         assertEquals("INVALID_BID", failure.code());
     }
 
@@ -237,10 +369,12 @@ class PropertyPurchaseTest {
 
         assertEquals("AUCTION_DROPPED", engine.dropAuctionBid(2, "south-03").outcome());
         TurnActionResult resolved = engine.dropAuctionBid(1, "south-03");
-        assertEquals("AUCTION_RESOLVED", resolved.outcome());
-        assertEquals(1, resolved.gameState().propertyRegistry().ownerFor("south-03"));
-        assertEquals(49, resolved.gameState().players().get(0).balance());
-        assertEquals(1, resolved.gameState().bankBalance());
+        assertEquals("AUCTION_NO_BIDS", resolved.outcome());
+        assertNull(resolved.gameState().propertyRegistry().ownerFor("south-03"));
+        assertEquals(50, resolved.gameState().players().get(0).balance());
+        assertEquals(50, resolved.gameState().players().get(1).balance());
+        assertEquals(0, resolved.gameState().bankBalance());
+        assertNull(resolved.gameState().progress().pendingAuction());
     }
 
     @Test
@@ -338,13 +472,13 @@ class PropertyPurchaseTest {
 
         assertEquals("AUCTION_DROPPED", engine.dropAuctionBid(2, "south-06").outcome());
         TurnActionResult resolved = engine.dropAuctionBid(1, "south-06");
-        assertEquals("AUCTION_RESOLVED", resolved.outcome());
+        assertEquals("AUCTION_NO_BIDS", resolved.outcome());
         assertEquals(1, resolved.gameState().progress().consecutiveDoubles());
         assertTrue(resolved.extraRollAvailable());
         assertFalse(resolved.turnEnded());
         assertEquals(1, resolved.gameState().progress().activePlayerId());
-        assertEquals(1, resolved.gameState().propertyRegistry().ownerFor("south-06"));
-        assertEquals(1499, resolved.gameState().players().get(0).balance());
+        assertNull(resolved.gameState().propertyRegistry().ownerFor("south-06"));
+        assertEquals(1500, resolved.gameState().players().get(0).balance());
     }
 
     @Test

@@ -1,0 +1,37 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "STAMonopoly: spring-boot:run",
+      "type": "shell",
+      "command": "mvn",
+      "args": [
+        "-f",
+        "backend/pom.xml",
+        "spring-boot:run"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      },
+      "problemMatcher": {
+        "owner": "maven",
+        "fileLocation": ["relative", "${workspaceFolder}/backend"],
+        "pattern": {
+          "regexp": "^\\s*\\[ERROR\\]\\s*(.*)$",
+          "message": 1
+        }
+      },
+      "isBackground": true,
+      "background": {
+        "activeOnStart": true,
+        "beginsPattern": ".*Starting BackendApplication.*",
+        "endsPattern": ".*Tomcat started on port.*"
+      }
+    }
+  ]
+}

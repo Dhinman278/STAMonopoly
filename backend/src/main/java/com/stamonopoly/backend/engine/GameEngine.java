@@ -501,8 +501,8 @@ public final class GameEngine {
                 withActor(auction.actedPlayerIds(), playerId),
                 auction.requiredPlayerIds(),
                 auction.reason());
-        if (updated.isComplete()) {
-            return resolveAuction(updated);
+        if (updated.isComplete() || (updated.hasBid() && updated.remainingBidderId() != null)) {
+            return resolveAuction(updated, updated.remainingBidderId());
         }
         GameProgress next = progressWith(
                 progress, progress.consecutiveDoubles(), progress.pygameTurns(), null, null, updated);
@@ -552,8 +552,8 @@ public final class GameEngine {
                 withActor(auction.actedPlayerIds(), playerId),
                 auction.requiredPlayerIds(),
                 auction.reason());
-        if (updated.isComplete()) {
-            return resolveAuction(updated);
+        if (updated.isComplete() || (updated.hasBid() && updated.remainingBidderId() != null)) {
+            return resolveAuction(updated, updated.remainingBidderId());
         }
         GameProgress next = progressWith(
                 progress, progress.consecutiveDoubles(), progress.pygameTurns(), null, null, updated);
@@ -580,9 +580,32 @@ public final class GameEngine {
     }
 
     private TurnActionResult resolveAuction(PendingAuction auction) {
-        Integer winnerId = auction.winningBidderId();
+        return resolveAuction(auction, null);
+    }
+
+    private TurnActionResult resolveAuction(PendingAuction auction, Integer overrideWinnerId) {
+        Integer winnerId = overrideWinnerId != null ? overrideWinnerId : auction.winningBidderId();
         if (winnerId == null) {
-            throw new GameActionException("AUCTION_NO_WINNER", "The auction has no winner.");
+            boolean extraRoll = auction.landingRoll().firstDie() == auction.landingRoll().secondDie();
+            int nextDoubles = extraRoll
+                    ? currentGame.progress().consecutiveDoubles()
+                    : 0;
+            GameProgress next = extraRoll
+                    ? progressWith(currentGame.progress(), nextDoubles, currentGame.progress().pygameTurns(), null, null, null)
+                    : advanceTurn(currentGame.progress(), 0, currentGame.progress().pygameTurns(), null, null);
+            currentGame = new GameState(
+                    currentGame.players(),
+                    currentGame.turnOrder(),
+                    next,
+                    currentGame.propertyRegistry(),
+                    currentGame.chanceDeck(),
+                    currentGame.communityChestDeck(),
+                    currentGame.bankBalance(),
+                    currentGame.eliminatedPlayerIds(),
+                    currentGame.heldGoOutOfPygameCards());
+            return new TurnActionResult(
+                    currentGame, auction.landingRoll(), "AUCTION_NO_BIDS", false,
+                    extraRoll, !extraRoll, List.of());
         }
         int price = auction.winningPrice();
         Player winner = playerById(winnerId);
